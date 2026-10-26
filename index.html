@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExpenseWise | Dashboard</title>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f7fb;
+            color: #1f2937;
+        }
+
+        .layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 240px;
+            flex-shrink: 0;
+            background: #172554;
+            color: white;
+            padding: 28px 18px;
+        }
+
+        .brand { font-size: 25px; font-weight: bold; margin-bottom: 38px; }
+        .brand span { color: #60a5fa; }
+
+        .nav-title {
+            color: #a5b4fc;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 25px 10px 12px;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 13px 12px;
+            margin: 5px 0;
+            border-radius: 8px;
+            color: #dbeafe;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .nav-item.active, .nav-item:hover {
+            background: #1e40af;
+            color: white;
+        }
+
+        .main-content { flex: 1; min-width: 0; padding: 32px; }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        h1 { font-size: 28px; margin-bottom: 7px; }
+        .subtitle { color: #64748b; font-size: 14px; }
+        button { font-family: inherit; }
+
+        .refresh-button, .primary-button {
+            border: none;
+            background: #2563eb;
+            color: white;
+            padding: 11px 17px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .refresh-button:disabled, .primary-button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .summary-grid, .content-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+            margin-bottom: 28px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 3px 15px rgba(15, 23, 42, 0.05);
+            min-width: 0;
+            margin-bottom: 25px;
+        }
+
+        .summary-grid .card, .content-grid .card { margin-bottom: 0; }
+
+        .summary-label { color: #64748b; font-size: 14px; margin-bottom: 15px; }
+
+        .summary-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .summary-note { color: #94a3b8; font-size: 12px; }
+        .section-heading { margin-bottom: 18px; }
+        .section-heading h2 { font-size: 18px; }
+
+        .section-heading p {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        .expense-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .form-group { display: flex; flex-direction: column; gap: 7px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            color: #1f2937;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: #2563eb;
+        }
+
+        .form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .secondary-button {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            padding: 11px 17px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .view-receipt-button {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .view-receipt-button:hover { background: #bfdbfe; }
+
+.edit-expense-button {
+    background: #dcfce7;
+    color: #166534;
+    border: none;
+    padding: 9px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.edit-expense-button:hover { background: #bbf7d0; }
+
+        .delete-expense-button {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .delete-expense-button:hover { background: #fecaca; }
+        .delete-expense-button:disabled { opacity: 0.6; cursor: wait; }
+
+        .no-receipt {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .form-message {
+            grid-column: 1 / -1;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .success { color: #15803d; }
+        .error { color: #b91c1c; }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid #eef2f7;
+        }
+
+        .list-item:last-child { border-bottom: none; }
+        .item-name { font-size: 14px; font-weight: bold; overflow-wrap: anywhere; }
+        .item-count { font-size: 12px; color: #94a3b8; margin-top: 5px; }
+        .item-amount { font-size: 14px; font-weight: bold; white-space: nowrap; }
+
+        .message {
+            padding: 12px 0;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .expense-list { display: flex; flex-direction: column; }
+
+        .expense-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto auto;
+            align-items: center;
+            gap: 18px;
+            padding: 17px 0;
+            border-bottom: 1px solid #eef2f7;
+        }
+
+        .expense-row:last-child { border-bottom: none; }
+
+        .expense-details { min-width: 0; }
+
+        .expense-meta {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.7;
+            margin-top: 5px;
+            overflow-wrap: anywhere;
+        }
+
+        .expense-amount {
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .receipt-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.75);
+        }
+
+        .receipt-modal[hidden] { display: none; }
+
+        .receipt-modal-content {
+            background: white;
+            border-radius: 14px;
+            width: min(900px, 100%);
+            max-height: 90vh;
+            overflow: auto;
+            padding: 22px;
+        }
+
+        .receipt-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 16px;
+        }
+
+        .receipt-modal-header h2 { font-size: 18px; }
+
+        .receipt-close-button {
+            border: none;
+            background: #e2e8f0;
+            color: #334155;
+            border-radius: 8px;
+            padding: 9px 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .saved-receipt-image {
+            display: block;
+            max-width: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+            margin: 0 auto;
+        }
+
+        .receipt-modal-message {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-top: 12px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 25px 0;
+        }
+
+        /* Receipt scanner */
+        .scanner-card { scroll-margin-top: 20px; }
+
+        .scanner-intro {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #bfdbfe;
+            background: #f8fbff;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .upload-area p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 10px 0 15px;
+        }
+
+        .upload-area input {
+            display: block;
+            width: 100%;
+            max-width: 420px;
+            margin: 0 auto;
+            font-size: 13px;
+        }
+
+        .receipt-preview-image {
+            display: block;
+            max-width: 100%;
+            max-height: 320px;
+            object-fit: contain;
+            margin: 18px auto 0;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 20px;
+        }
+
+        .preview-grid[hidden], #receipt-preview[hidden] { display: none; }
+
+        .scanner-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .scanner-message {
+            margin-top: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .scanner-note {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-top: 14px;
+        }
+
+        @media (max-width: 850px) {
+            .sidebar { width: 190px; }
+            .main-content { padding: 22px; }
+
+            .summary-grid, .content-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .expense-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+
+            .expense-details,
+            .expense-amount { grid-column: 1; }
+
+            .edit-expense-button,
+            .delete-expense-button,
+            .view-receipt-button,
+            .no-receipt {
+                grid-column: 2;
+                grid-row: auto;
+                justify-self: start;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .layout { display: block; }
+            .sidebar { width: 100%; padding: 18px; }
+            .brand { margin-bottom: 15px; }
+            .main-content { padding: 18px 14px; }
+            .topbar { align-items: flex-start; flex-direction: column; }
+            .summary-value { font-size: 27px; }
+            .expense-form, .preview-grid { grid-template-columns: 1fr; }
+
+            .form-group.full-width, .form-actions, .form-message {
+                grid-column: 1;
+            }
+
+            .expense-row { grid-template-columns: minmax(0, 1fr); }
+            .expense-amount { grid-column: auto; }
+            .edit-expense-button,
+            .delete-expense-button,
+            .view-receipt-button,
+            .no-receipt {
+                grid-column: auto;
+                grid-row: auto;
+                justify-self: start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">Expense<span>Wise</span></div>
+
+        <div class="nav-title">Workspace</div>
+        <a href="#" class="nav-item active" id="dashboard-link">Dashboard</a>
+        <a href="#category-section" class="nav-item">Categories</a>
+        <a href="#monthly-section" class="nav-item">Monthly History</a>
+
+        <div class="nav-title">Expense Management</div>
+        <a href="#add-expense-section" class="nav-item" id="add-expense-link">Add Expense</a>
+        <a href="#receipt-scanner-section" class="nav-item" id="receipt-link">Receipt Scanner</a>
+        <a href="#expenses-section" class="nav-item" id="expenses-link">Saved Expenses</a>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p class="subtitle">An overview of your personal expenses.</p>
+            </div>
+            <button class="refresh-button" id="refresh-button">Refresh Data</button>
+        </header>
+
+        <!-- Manual expense form -->
+        <section class="card" id="add-expense-section">
+            <div class="section-heading">
+                <h2>Add New Expense</h2>
+                <p>Enter your transaction details below.</p>
+            </div>
+
+            <form id="expense-form" class="expense-form">
+                <div class="form-group">
+                    <label for="merchant">Merchant / Description</label>
+                    <input type="text" id="merchant" name="merchant"
+                           placeholder="e.g. Grocery Store" maxlength="150" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="expense-date">Expense Date</label>
+                    <input type="date" id="expense-date" name="expense_date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Amount (₹)</label>
+                    <input type="number" id="amount" name="amount"
+                           placeholder="e.g. 450.00" min="0.01"
+                           max="100000000" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="Uncategorized">Uncategorized</option>
+                        <option value="Food">Food</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Education">Education</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="primary-button" id="save-expense-button">
+                        Save Expense
+                    </button>
+                    <button type="reset" class="secondary-button" id="clear-form-button">
+                        Clear Form
+                    </button>
+                    <button type="button" class="secondary-button" id="cancel-edit-button" hidden>
+                        Cancel Edit
+                    </button>
+                </div>
+
+                <div id="form-message" class="form-message" role="status" aria-live="polite"></div>
+            </form>
+        </section>
+
+        <!-- Receipt scanner -->
+        <section class="card scanner-card" id="receipt-scanner-section">
+            <div class="section-heading">
+                <h2>Receipt Scanner</h2>
+                <p>Scan a receipt, check the extracted information, and save only when you're ready.</p>
+            </div>
+
+            <p class="scanner-intro">
+                Choose a receipt image. ExpenseWise will use OCR to read it.
+                You can correct the extracted details before confirming the expense.
+            </p>
+
+            <div class="upload-area">
+                <label for="receipt-file"><strong>Select receipt image</strong></label>
+                <p>Supported by your browser: JPG, PNG, and other image formats.</p>
+                <input type="file" id="receipt-file" accept="image/*">
+                <img id="receipt-image-preview" class="receipt-preview-image"
+                     alt="Selected receipt preview" hidden>
+            </div>
+
+            <div class="scanner-actions">
+                <button type="button" class="primary-button" id="scan-receipt-button">
+                    Scan Receipt
+                </button>
+                <button type="button" class="secondary-button" id="clear-receipt-button">
+                    Clear Receipt
+                </button>
+            </div>
+
+            <div id="scanner-message" class="scanner-message" role="status" aria-live="polite"></div>
+
+            <div id="receipt-preview" hidden>
+                <hr style="border:0;border-top:1px solid #e2e8f0;margin:24px 0;">
+
+                <div class="section-heading">
+                    <h2>Review Extracted Details</h2>
+                    <p>Check and edit these fields. Missing information is marked “Not Available”.</p>
+                </div>
+
+                <form id="receipt-confirm-form" class="expense-form">
+                    <div class="form-group">
+                        <label for="preview-merchant">Merchant / Description</label>
+                        <input type="text" id="preview-merchant" maxlength="150"
+                               placeholder="Not Available" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preview-date">Expense Date</label>
+                        <input type="date" id="preview-date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preview-amount">Amount (₹)</label>
+                        <input type="number" id="preview-amount" min="0.01"
+                               max="100000000" step="0.01"
+                               placeholder="Not Available" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preview-category">Category</label>
+                        <select id="preview-category" required>
+                            <option value="Uncategorized">Uncategorized</option>
+                            <option value="Food">Food</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Education">Education</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-button" id="confirm-receipt-button">
+                            Confirm &amp; Save Expense
+                        </button>
+                        <button type="button" class="secondary-button" id="cancel-receipt-button">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+
+                <p class="scanner-note">
+                    Nothing is added to your expense records until you click
+                    “Confirm &amp; Save Expense”. Please check the amount and date carefully.
+                </p>
+            </div>
+        </section>
+
+        <!-- Dashboard summary -->
+        <section class="summary-grid">
+            <article class="card">
+                <p class="summary-label">Total Expenses</p>
+                <div class="summary-value" id="total-amount">Loading...</div>
+                <p class="summary-note">Total recorded spending</p>
+            </article>
+
+            <article class="card">
+                <p class="summary-label">Total Transactions</p>
+                <div class="summary-value" id="total-count">Loading...</div>
+                <p class="summary-note">Recorded expense entries</p>
+            </article>
+        </section>
+
+        <!-- Saved expenses and View Receipt -->
+        <section class="card" id="expenses-section">
+            <div class="section-heading">
+                <h2>Saved Expenses</h2>
+                <p>Review your transactions and open receipts attached to saved expenses.</p>
+            </div>
+            <div id="expenses-list" class="message" aria-live="polite">
+                Loading saved expenses...
+            </div>
+        </section>
+
+        <!-- Category and monthly history -->
+        <section class="content-grid">
+            <article class="card" id="category-section">
+                <div class="section-heading">
+                    <h2>Category Breakdown</h2>
+                    <p>Spending grouped by category</p>
+                </div>
+                <div id="category-list" class="message">Loading category data...</div>
+            </article>
+
+            <article class="card" id="monthly-section">
+                <div class="section-heading">
+                    <h2>Monthly History</h2>
+                    <p>Your recorded spending by month</p>
+                </div>
+                <div id="monthly-list" class="message">Loading monthly data...</div>
+            </article>
+        </section>
+
+        <footer class="footer">
+            ExpenseWise &copy; 2026 — Expense tracking made simple.
+        </footer>
+    </main>
+</div>
+
+<!-- Saved receipt image viewer -->
+<div class="receipt-modal" id="receipt-modal" role="dialog"
+     aria-modal="true" aria-labelledby="receipt-modal-title" hidden>
+    <div class="receipt-modal-content">
+        <div class="receipt-modal-header">
+            <h2 id="receipt-modal-title">Saved Receipt</h2>
+            <button type="button" class="receipt-close-button" id="close-receipt-modal">
+                Close
+            </button>
+        </div>
+        <img id="saved-receipt-image" class="saved-receipt-image"
+             alt="Saved expense receipt" hidden>
+        <p id="receipt-modal-message" class="receipt-modal-message" role="status"></p>
+        <p class="receipt-modal-message">
+            If you want to view the full-size image in a separate tab,
+            <a id="open-receipt-new-tab" href="#" target="_blank" rel="noopener noreferrer">
+                open the receipt in a new tab
+            </a>.
+        </p>
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+    let scannedReceiptFilename = null;
+    let editingExpenseId = null;
+    let selectedReceiptObjectUrl = null;
+    let savedReceiptObjectUrl = null;
+
+    const amountFormatter = new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    function formatAmount(amount) {
+        const number = Number(amount);
+        return Number.isFinite(number)
+            ? amountFormatter.format(number)
+            : amountFormatter.format(0);
+    }
+
+    async function fetchJSON(endpoint, options = {}) {
+        const response = await fetch(API_BASE + endpoint, options);
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const detail = result.detail;
+            const message = Array.isArray(detail)
+                ? detail.map(item => item.msg || JSON.stringify(item)).join(", ")
+                : detail;
+
+            throw new Error(message || endpoint + " returned HTTP " + response.status);
+        }
+
+        return result;
+    }
+
+    function showError(elementId, message) {
+        const element = document.getElementById(elementId);
+        element.textContent = message;
+        element.className = "message error";
+    }
+
+    async function loadSummary() {
+        const amountElement = document.getElementById("total-amount");
+        const countElement = document.getElementById("total-count");
+
+        try {
+            const data = await fetchJSON("/expenses/summary");
+            amountElement.textContent = formatAmount(data.total_amount);
+            countElement.textContent =
+                Number(data.total_expenses ?? 0).toLocaleString("en-IN");
+        } catch (error) {
+            console.error("Summary loading failed:", error);
+            amountElement.textContent = "Unavailable";
+            countElement.textContent = "Unavailable";
+        }
+    }
+
+    async function loadCategories() {
+        const container = document.getElementById("category-list");
+        container.textContent = "Loading category data...";
+        container.className = "message";
+
+        try {
+            const data = await fetchJSON("/expenses/category-summary");
+            const categories = data.categories;
+
+            if (!Array.isArray(categories) || categories.length === 0) {
+                container.textContent = "No category expenses found yet.";
+                return;
+            }
+
+            container.replaceChildren();
+            container.className = "";
+
+            categories.forEach(category => {
+                const row = document.createElement("div");
+                row.className = "list-item";
+
+                const details = document.createElement("div");
+
+                const name = document.createElement("div");
+                name.className = "item-name";
+                name.textContent = category.category || "Uncategorized";
+
+                const count = document.createElement("div");
+                count.className = "item-count";
+                count.textContent =
+                    Number(category.expense_count ?? 0) + " transactions";
+
+                const amount = document.createElement("div");
+                amount.className = "item-amount";
+                amount.textContent = formatAmount(category.total_amount);
+
+                details.append(name, count);
+                row.append(details, amount);
+                container.appendChild(row);
+            });
+        } catch (error) {
+            console.error("Category loading failed:", error);
+            showError(
+                "category-list",
+                "Could not load categories. Check the backend and CORS settings."
+            );
+        }
+    }
+
+    async function loadMonthlyHistory() {
+        const container = document.getElementById("monthly-list");
+        container.textContent = "Loading monthly data...";
+        container.className = "message";
+
+        try {
+            const data = await fetchJSON("/expenses/monthly-history");
+            const history = data.monthly_history;
+
+            if (!Array.isArray(history) || history.length === 0) {
+                container.textContent = "No monthly history found yet.";
+                return;
+            }
+
+            container.replaceChildren();
+            container.className = "";
+
+            history.forEach(item => {
+                const row = document.createElement("div");
+                row.className = "list-item";
+
+                const details = document.createElement("div");
+
+                const month = document.createElement("div");
+                month.className = "item-name";
+                month.textContent = item.month || "Unknown month";
+
+                const count = document.createElement("div");
+                count.className = "item-count";
+                count.textContent =
+                    Number(item.expense_count ?? 0) + " transactions";
+
+                const amount = document.createElement("div");
+                amount.className = "item-amount";
+                amount.textContent = formatAmount(item.total_amount);
+
+                details.append(month, count);
+                row.append(details, amount);
+                container.appendChild(row);
+            });
+        } catch (error) {
+            console.error("Monthly history loading failed:", error);
+            showError(
+                "monthly-list",
+                "Could not load monthly history. Check the backend and CORS settings."
+            );
+        }
+    }
+
+    // Load saved expenses and show a View Receipt button where applicable.
+    async function loadExpenses() {
+        const container = document.getElementById("expenses-list");
+        container.textContent = "Loading saved expenses...";
+        container.className = "message";
+
+        try {
+            const data = await fetchJSON("/expenses");
+
+            // Support either {"expenses": [...]} or a direct array response.
+            const expenses = Array.isArray(data)
+                ? data
+                : data.expenses;
+
+            if (!Array.isArray(expenses)) {
+                throw new Error(
+                    "The GET /expenses response did not contain an expenses array. " +
+                    "Check the response in http://127.0.0.1:8000/docs."
+                );
+            }
+
+            if (expenses.length === 0) {
+                container.textContent = "No expenses saved yet.";
+                return;
+            }
+
+            container.replaceChildren();
+            container.className = "expense-list";
+
+            expenses.forEach(expense => {
+                const row = document.createElement("div");
+                row.className = "expense-row";
+
+                const details = document.createElement("div");
+                details.className = "expense-details";
+
+                const merchant = document.createElement("div");
+                merchant.className = "item-name";
+                merchant.textContent =
+                    expense.merchant || expense.description || "Expense";
+
+                const meta = document.createElement("div");
+                meta.className = "expense-meta";
+
+                const date = expense.expense_date || expense.date || "Date unavailable";
+                const category = expense.category || "Uncategorized";
+                meta.textContent = date + " · " + category;
+
+                details.append(merchant, meta);
+
+                const amount = document.createElement("div");
+                amount.className = "expense-amount";
+                amount.textContent = formatAmount(expense.amount);
+
+                row.append(details, amount);
+
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.className = "edit-expense-button";
+                editButton.textContent = "Edit";
+                editButton.addEventListener("click", () => beginEditExpense(expense));
+                row.appendChild(editButton);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "delete-expense-button";
+                deleteButton.textContent = "Delete";
+                deleteButton.setAttribute(
+                    "aria-label",
+                    "Delete expense for " + (expense.merchant || expense.description || "expense")
+                );
+                deleteButton.addEventListener("click", () => deleteExpense(expense, deleteButton));
+                row.appendChild(deleteButton);
+
+                if (expense.receipt_filename) {
+                    const receiptButton = document.createElement("button");
+                    receiptButton.type = "button";
+                    receiptButton.className = "view-receipt-button";
+                    receiptButton.textContent = "View Receipt";
+                    receiptButton.setAttribute(
+                        "aria-label",
+                        "View receipt for " + (expense.merchant || "expense")
+                    );
+
+                    receiptButton.addEventListener("click", () => {
+                        openSavedReceipt(expense.id, receiptButton);
+                    });
+
+                    row.appendChild(receiptButton);
+                } else {
+                    const noReceipt = document.createElement("span");
+                    noReceipt.className = "no-receipt";
+                    noReceipt.textContent = "No receipt attached";
+                    row.appendChild(noReceipt);
+                }
+
+                container.appendChild(row);
+            });
+        } catch (error) {
+            console.error("Saved expenses loading failed:", error);
+            container.className = "message error";
+            container.textContent =
+                "Could not load saved expenses: " + error.message;
+        }
+    }
+
+    async function deleteExpense(expense, button) {
+        const expenseId = expense && expense.id;
+
+        if (expenseId === undefined || expenseId === null || expenseId === "") {
+            alert("This expense has no valid ID and cannot be deleted.");
+            return;
+        }
+
+        const merchant = expense.merchant || expense.description || "this expense";
+        const confirmed = window.confirm(
+            `Delete "${merchant}" (${formatAmount(expense.amount)})?\n\nThis action cannot be undone.`
+        );
+
+        if (!confirmed) return;
+
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "Deleting...";
+
+        try {
+            const result = await fetchJSON("/expenses/" + encodeURIComponent(expenseId), {
+                method: "DELETE"
+            });
+
+            if (!result.expense_deleted) {
+                throw new Error(result.message || "The expense was not deleted.");
+            }
+
+            if (editingExpenseId !== null && String(editingExpenseId) === String(expenseId)) {
+                document.getElementById("expense-form").reset();
+                resetEditMode();
+                setTodayAsDefault();
+                setFormMessage("The expense being edited was deleted.", "success");
+            }
+
+            await loadDashboard();
+        } catch (error) {
+            console.error("Deleting expense failed:", error);
+            alert("Could not delete the expense: " + error.message);
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    }
+
+    async function openSavedReceipt(expenseId, button) {
+        if (expenseId === undefined || expenseId === null || expenseId === "") {
+            alert("This expense has no valid ID.");
+            return;
+        }
+
+        const modal = document.getElementById("receipt-modal");
+        const image = document.getElementById("saved-receipt-image");
+        const message = document.getElementById("receipt-modal-message");
+        const newTabLink = document.getElementById("open-receipt-new-tab");
+
+        if (savedReceiptObjectUrl) {
+            URL.revokeObjectURL(savedReceiptObjectUrl);
+            savedReceiptObjectUrl = null;
+        }
+
+        image.hidden = true;
+        image.removeAttribute("src");
+        message.textContent = "Loading receipt...";
+        newTabLink.href = "#";
+        modal.hidden = false;
+
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Opening...";
+        }
+
+        try {
+            const response = await fetch(
+                API_BASE + "/expenses/" + encodeURIComponent(expenseId) + "/receipt"
+            );
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(
+                    errorData.detail || "Could not open receipt (HTTP " + response.status + ")."
+                );
+            }
+
+            const blob = await response.blob();
+
+            if (!blob.type.startsWith("image/")) {
+                throw new Error("The saved receipt endpoint did not return an image.");
+            }
+
+            savedReceiptObjectUrl = URL.createObjectURL(blob);
+            image.onload = () => {
+                message.textContent = "Receipt loaded successfully.";
+            };
+            image.onerror = () => {
+                message.textContent = "The receipt image could not be displayed.";
+                message.className = "receipt-modal-message error";
+            };
+            image.src = savedReceiptObjectUrl;
+            image.hidden = false;
+            newTabLink.href = savedReceiptObjectUrl;
+            message.className = "receipt-modal-message";
+            message.textContent = "Receipt loaded successfully.";
+        } catch (error) {
+            console.error("Opening saved receipt failed:", error);
+            message.className = "receipt-modal-message error";
+            message.textContent = "Could not open the saved receipt: " + error.message;
+        } finally {
+            if (button) {
+                button.disabled = false;
+                button.textContent = "View Receipt";
+            }
+        }
+    }
+
+    function closeReceiptModal() {
+        const modal = document.getElementById("receipt-modal");
+        const image = document.getElementById("saved-receipt-image");
+        const newTabLink = document.getElementById("open-receipt-new-tab");
+
+        modal.hidden = true;
+        image.onload = null;
+        image.onerror = null;
+        image.removeAttribute("src");
+        image.hidden = true;
+        newTabLink.href = "#";
+
+        if (savedReceiptObjectUrl) {
+            URL.revokeObjectURL(savedReceiptObjectUrl);
+            savedReceiptObjectUrl = null;
+        }
+    }
+
+    async function loadDashboard() {
+        const button = document.getElementById("refresh-button");
+        button.disabled = true;
+        button.textContent = "Loading...";
+
+        try {
+            await Promise.all([
+                loadSummary(),
+                loadCategories(),
+                loadMonthlyHistory(),
+                loadExpenses()
+            ]);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Refresh Data";
+        }
+    }
+
+    function setFormMessage(message, type = "") {
+        const element = document.getElementById("form-message");
+        element.textContent = message;
+        element.className = "form-message";
+        if (type) element.classList.add(type);
+    }
+
+    function setTodayAsDefault() {
+        const dateInput = document.getElementById("expense-date");
+
+        if (!dateInput.value) {
+            const now = new Date();
+            dateInput.value = new Date(
+                now.getTime() - now.getTimezoneOffset() * 60000
+            ).toISOString().slice(0, 10);
+        }
+    }
+
+    // Manual expense saving remains available.
+    function beginEditExpense(expense) {
+        if (expense.id === undefined || expense.id === null) {
+            setFormMessage("This expense has no valid ID and cannot be edited.", "error");
+            return;
+        }
+
+        editingExpenseId = expense.id;
+        document.getElementById("merchant").value = expense.merchant || expense.description || "";
+        document.getElementById("expense-date").value = expense.expense_date || expense.date || "";
+        document.getElementById("amount").value = Number(expense.amount || 0).toFixed(2);
+
+        const categorySelect = document.getElementById("category");
+        const category = expense.category || "Uncategorized";
+        categorySelect.value = Array.from(categorySelect.options).some(option => option.value === category)
+            ? category : "Other";
+
+        document.querySelector("#add-expense-section .section-heading h2").textContent = "Edit Expense";
+        document.querySelector("#add-expense-section .section-heading p").textContent =
+            "Update the details below and save your changes.";
+        document.getElementById("save-expense-button").textContent = "Save Changes";
+        document.getElementById("cancel-edit-button").hidden = false;
+        setFormMessage("Editing expense. Make your changes and select Save Changes.");
+        document.getElementById("add-expense-section").scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById("merchant").focus({ preventScroll: true });
+    }
+
+    function resetEditMode() {
+        editingExpenseId = null;
+        document.querySelector("#add-expense-section .section-heading h2").textContent = "Add New Expense";
+        document.querySelector("#add-expense-section .section-heading p").textContent =
+            "Enter your transaction details below.";
+        document.getElementById("save-expense-button").textContent = "Save Expense";
+        document.getElementById("cancel-edit-button").hidden = true;
+    }
+
+    document.getElementById("expense-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const merchant = document.getElementById("merchant").value.trim();
+        const expenseDate = document.getElementById("expense-date").value;
+        const amount = Number(document.getElementById("amount").value);
+        const category = document.getElementById("category").value;
+        const saveButton = document.getElementById("save-expense-button");
+        const isEditing = editingExpenseId !== null;
+
+        if (!merchant || !expenseDate || !Number.isFinite(amount) || amount <= 0) {
+            setFormMessage("Please enter a merchant, date, and valid amount.", "error");
+            return;
+        }
+
+        saveButton.disabled = true;
+        saveButton.textContent = isEditing ? "Saving Changes..." : "Saving...";
+        setFormMessage(isEditing ? "Updating your expense..." : "Saving your expense...");
+
+        try {
+            await fetchJSON(isEditing ? "/expenses/" + encodeURIComponent(editingExpenseId) : "/expenses", {
+                method: isEditing ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ merchant, expense_date: expenseDate, amount, category })
+            });
+
+            document.getElementById("expense-form").reset();
+            resetEditMode();
+            setTodayAsDefault();
+            setFormMessage(isEditing ? "Expense updated successfully! Dashboard updated." :
+                "Expense saved successfully! Dashboard updated.", "success");
+            await loadDashboard();
+        } catch (error) {
+            console.error(isEditing ? "Updating expense failed:" : "Saving expense failed:", error);
+            setFormMessage((isEditing ? "Could not update the expense: " : "Could not save the expense: ") + error.message, "error");
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = editingExpenseId !== null ? "Save Changes" : "Save Expense";
+        }
+    });
+
+    document.getElementById("cancel-edit-button").addEventListener("click", function() {
+        document.getElementById("expense-form").reset();
+        resetEditMode();
+        setTodayAsDefault();
+        setFormMessage("Edit cancelled. No changes were saved.");
+    });
+
+    document.getElementById("clear-form-button").addEventListener("click", function() {
+        setTimeout(() => {
+            resetEditMode();
+            setTodayAsDefault();
+            setFormMessage("");
+        }, 0);
+    });
+
+    document.getElementById("add-expense-link").addEventListener("click", function() {
+        document.getElementById("merchant").focus();
+    });
+
+    // Show a local image preview when the user chooses a receipt.
+    document.getElementById("receipt-file").addEventListener("change", function() {
+        const file = this.files && this.files[0];
+        const image = document.getElementById("receipt-image-preview");
+
+        resetScannedReceipt(false);
+        document.getElementById("scanner-message").textContent = "";
+
+        if (selectedReceiptObjectUrl) {
+            URL.revokeObjectURL(selectedReceiptObjectUrl);
+            selectedReceiptObjectUrl = null;
+        }
+
+        if (!file) {
+            image.hidden = true;
+            image.removeAttribute("src");
+            return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+            this.value = "";
+            image.hidden = true;
+            setScannerMessage("Please select an image file.", "error");
+            return;
+        }
+
+        selectedReceiptObjectUrl = URL.createObjectURL(file);
+        image.src = selectedReceiptObjectUrl;
+        image.hidden = false;
+    });
+
+    function setScannerMessage(message, type = "") {
+        const element = document.getElementById("scanner-message");
+        element.textContent = message;
+        element.className = "scanner-message";
+        if (type) element.classList.add(type);
+    }
+
+    function resetScannedReceipt(clearFile = true) {
+        scannedReceiptFilename = null;
+        document.getElementById("receipt-preview").hidden = true;
+        document.getElementById("receipt-confirm-form").reset();
+
+        if (clearFile) {
+            document.getElementById("receipt-file").value = "";
+            document.getElementById("receipt-image-preview").hidden = true;
+            document.getElementById("receipt-image-preview").removeAttribute("src");
+
+            if (selectedReceiptObjectUrl) {
+                URL.revokeObjectURL(selectedReceiptObjectUrl);
+                selectedReceiptObjectUrl = null;
+            }
+        }
+    }
+
+    function populateReceiptPreview(data) {
+        const merchantInput = document.getElementById("preview-merchant");
+        const dateInput = document.getElementById("preview-date");
+        const amountInput = document.getElementById("preview-amount");
+        const categoryInput = document.getElementById("preview-category");
+
+        merchantInput.value = data.merchant || "";
+        merchantInput.placeholder = data.merchant ? "" : "Not Available";
+
+        const dateValue = typeof data.date === "string" ? data.date.trim() : "";
+        dateInput.value = /^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? dateValue : "";
+
+        const amount = Number(data.total_amount);
+        amountInput.value =
+            data.total_amount !== null &&
+            data.total_amount !== undefined &&
+            data.total_amount !== "" &&
+            Number.isFinite(amount) &&
+            amount > 0
+                ? amount.toFixed(2)
+                : "";
+
+        amountInput.placeholder = amountInput.value ? "" : "Not Available";
+
+        const allowedCategories = Array.from(categoryInput.options)
+            .map(option => option.value);
+
+        const suggestedCategory = data.category || "Uncategorized";
+        categoryInput.value = allowedCategories.includes(suggestedCategory)
+            ? suggestedCategory
+            : "Uncategorized";
+
+        document.getElementById("receipt-preview").hidden = false;
+    }
+
+    // Scan only previews the data; it does not save an expense.
+    document.getElementById("scan-receipt-button").addEventListener("click", async function() {
+        const fileInput = document.getElementById("receipt-file");
+        const file = fileInput.files && fileInput.files[0];
+        const scanButton = document.getElementById("scan-receipt-button");
+
+        if (!file) {
+            setScannerMessage("Choose a receipt image first.", "error");
+            return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+            setScannerMessage("Please select a valid image file.", "error");
+            return;
+        }
+
+        resetScannedReceipt(false);
+        scanButton.disabled = true;
+        scanButton.textContent = "Scanning...";
+        setScannerMessage("Uploading receipt and extracting text. Please wait...");
+
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const data = await fetchJSON("/preview-receipt", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!data.receipt_filename) {
+                throw new Error("The backend did not return a receipt filename.");
+            }
+
+            scannedReceiptFilename = data.receipt_filename;
+            populateReceiptPreview(data);
+
+            setScannerMessage(
+                "Scan complete. Review the fields below and correct anything that looks wrong.",
+                "success"
+            );
+
+            document.getElementById("receipt-preview").scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        } catch (error) {
+            console.error("Receipt scanning failed:", error);
+            setScannerMessage(
+                "Could not scan this receipt: " + error.message +
+                ". Make sure the backend is running and POST /preview-receipt is available.",
+                "error"
+            );
+        } finally {
+            scanButton.disabled = false;
+            scanButton.textContent = "Scan Receipt";
+        }
+    });
+
+    // Save only after the user has reviewed and confirmed the extracted data.
+    document.getElementById("receipt-confirm-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        if (!scannedReceiptFilename) {
+            setScannerMessage("Please scan the receipt again before saving.", "error");
+            return;
+        }
+
+        const merchant = document.getElementById("preview-merchant").value.trim();
+        const expenseDate = document.getElementById("preview-date").value;
+        const amount = Number(document.getElementById("preview-amount").value);
+        const category = document.getElementById("preview-category").value;
+        const confirmButton = document.getElementById("confirm-receipt-button");
+
+        if (!merchant || !expenseDate || !Number.isFinite(amount) || amount <= 0) {
+            setScannerMessage(
+                "Please fill in the merchant, date, and a valid amount before saving.",
+                "error"
+            );
+            return;
+        }
+
+        confirmButton.disabled = true;
+        confirmButton.textContent = "Saving...";
+        setScannerMessage("Saving the confirmed expense...");
+
+        try {
+            await fetchJSON("/confirm-receipt", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    merchant,
+                    expense_date: expenseDate,
+                    amount,
+                    category,
+                    receipt_filename: scannedReceiptFilename
+                })
+            });
+
+            setScannerMessage(
+                "Receipt expense saved successfully! Updating dashboard...",
+                "success"
+            );
+
+            resetScannedReceipt(true);
+            await loadDashboard();
+
+            setScannerMessage(
+                "Receipt expense saved successfully! Dashboard updated.",
+                "success"
+            );
+        } catch (error) {
+            console.error("Confirming receipt failed:", error);
+            setScannerMessage(
+                "Could not save the receipt expense: " + error.message,
+                "error"
+            );
+        } finally {
+            confirmButton.disabled = false;
+            confirmButton.textContent = "Confirm & Save Expense";
+        }
+    });
+
+    document.getElementById("cancel-receipt-button").addEventListener("click", function() {
+        resetScannedReceipt(true);
+        setScannerMessage("Receipt preview cleared. No expense was saved.");
+    });
+
+    document.getElementById("clear-receipt-button").addEventListener("click", function() {
+        resetScannedReceipt(true);
+        document.getElementById("scanner-message").textContent = "";
+    });
+
+    document.getElementById("receipt-link").addEventListener("click", function(event) {
+        event.preventDefault();
+        document.getElementById("receipt-scanner-section").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    });
+
+    document.getElementById("expenses-link").addEventListener("click", function(event) {
+        event.preventDefault();
+        document.getElementById("expenses-section").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    });
+
+    document.getElementById("dashboard-link").addEventListener("click", function(event) {
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("close-receipt-modal").addEventListener(
+        "click",
+        closeReceiptModal
+    );
+
+    document.getElementById("receipt-modal").addEventListener("click", function(event) {
+        if (event.target === this) {
+            closeReceiptModal();
+        }
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            closeReceiptModal();
+        }
+    });
+
+    document.getElementById("refresh-button").addEventListener("click", loadDashboard);
+
+    setTodayAsDefault();
+    loadDashboard();
+</script>
+</body>
+</html>
