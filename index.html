@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
+    
 <head>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ExpenseWise | Dashboard</title>
@@ -462,11 +464,153 @@
                 justify-self: start;
             }
         }
-    </style>
-</head>
+        [hidden] {
+    display: none !important;
+}
+    
 
+/* Profile Button */
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.profile-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    cursor: pointer;
+    color: #1f2937;
+    font-weight: bold;
+}
+
+.profile-avatar {
+    background: #dbeafe;
+    border-radius: 50%;
+    padding: 7px;
+}
+
+/* Profile Dropdown */
+.profile-container {
+    position: relative;
+}
+
+.profile-dropdown {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    width: 260px;
+    max-width: calc(100vw - 30px);
+    
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    z-index: 1000;
+}
+#dropdown-email {
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.profile-dropdown p {
+    margin-bottom: 10px;
+    color: #1f2937;
+    overflow-wrap: anywhere;
+}
+
+.profile-dropdown hr {
+    border: 0;
+    border-top: 1px solid #e2e8f0;
+    margin: 10px 0;
+}
+
+#logout-button {
+    width: 100%;
+    padding: 9px;
+    background: #fee2e2;
+    color: #b91c1c;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+
+</style>
 <body>
-<div class="layout">
+
+<div id="auth-screen" style="
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#f4f7fb;
+    padding:20px;
+">
+    <div style="
+        background:white;
+        padding:35px;
+        border-radius:14px;
+        width:100%;
+        max-width:400px;
+        box-shadow:0 3px 15px rgba(15,23,42,0.08);
+    ">
+        <h1 style="text-align:center;margin-bottom:10px;">
+            Expense<span style="color:#2563eb;">Wise</span>
+        </h1>
+
+        <p style="text-align:center;color:#64748b;margin-bottom:25px;">
+            Manage your expenses smartly
+        </p>
+
+        <h2 id="auth-title" style="margin-bottom:20px;">Login</h2>
+
+        <form id="auth-form">
+            <div class="form-group" id="name-group" hidden>
+                <label for="auth-name">Full Name</label>
+                <input id="auth-name" type="text" placeholder="Enter your name">
+            </div>
+
+            <div class="form-group" style="margin-bottom:16px;">
+                <label for="auth-email">Email</label>
+                <input id="auth-email" type="email"
+                       placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom:20px;">
+                <label for="auth-password">Password</label>
+                <input id="auth-password" type="password"
+                       placeholder="Enter your password" required>
+            </div>
+
+            <button type="submit" class="primary-button"
+                    id="auth-submit" style="width:100%;">
+                Login
+            </button>
+
+            <p id="auth-message" style="margin-top:15px;"
+               role="status"></p>
+        </form>
+
+        <p style="text-align:center;margin-top:20px;font-size:14px;">
+            <span id="auth-switch-text">Don't have an account?</span>
+            <button type="button" id="auth-switch"
+                    style="border:0;background:none;color:#2563eb;
+                    cursor:pointer;font-weight:bold;">
+                Sign Up
+            </button>
+        </p>
+    </div>
+</div>
+
+<div class="layout" id="dashboard-screen" hidden>
+
     <aside class="sidebar">
         <div class="brand">Expense<span>Wise</span></div>
 
@@ -474,6 +618,13 @@
         <a href="#" class="nav-item active" id="dashboard-link">Dashboard</a>
         <a href="#category-section" class="nav-item">Categories</a>
         <a href="#monthly-section" class="nav-item">Monthly History</a>
+<a href="#budget-section" class="nav-item">
+    Monthly Budget
+</a>
+
+<a href="#chart-section" class="nav-item">
+    Monthly Spending Chart
+</a>
 
         <div class="nav-title">Expense Management</div>
         <a href="#add-expense-section" class="nav-item" id="add-expense-link">Add Expense</a>
@@ -482,13 +633,35 @@
     </aside>
 
     <main class="main-content">
-        <header class="topbar">
-            <div>
-                <h1>Dashboard</h1>
-                <p class="subtitle">An overview of your personal expenses.</p>
-            </div>
-            <button class="refresh-button" id="refresh-button">Refresh Data</button>
-        </header>
+        
+<header class="topbar">
+    <div>
+        <h1>Dashboard</h1>
+        <p class="subtitle">An overview of your personal expenses.</p>
+    </div>
+
+    <div class="topbar-actions">
+        <button class="refresh-button" id="refresh-button">
+            Refresh Data
+        </button>
+
+        <div class="profile-container">
+    <button class="profile-button" id="profile-button">
+        <span class="profile-avatar">👤</span>
+        <span id="profile-name">Profile</span>
+        <span>▼</span>
+    </button>
+
+    <div class="profile-dropdown" id="profile-dropdown" hidden>
+        <p id="dropdown-name"></p>
+        <p id="dropdown-email"></p>
+        <hr>
+        <button id="logout-button">Logout</button>
+    </div>
+</div>
+    </div>
+</header>
+
 
         <!-- Manual expense form -->
         <section class="card" id="add-expense-section">
@@ -516,20 +689,24 @@
                            max="100000000" step="0.01" required>
                 </div>
 
-                <div class="form-group">
-                    <label for="category">Category</label>
-                    <select id="category" name="category" required>
-                        <option value="Uncategorized">Uncategorized</option>
-                        <option value="Food">Food</option>
-                        <option value="Shopping">Shopping</option>
-                        <option value="Transport">Transport</option>
-                        <option value="Healthcare">Healthcare</option>
-                        <option value="Utilities">Utilities</option>
-                        <option value="Entertainment">Entertainment</option>
-                        <option value="Education">Education</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
+                
+<div class="form-group">
+    <label for="category">Category</label>
+    <select id="category" name="category" required>
+        <option value="Uncategorized">Uncategorized</option>
+        <option value="Food">Food</option>
+        <option value="Groceries">Groceries</option>
+        <option value="Transportation">Transportation</option>
+        <option value="Healthcare">Healthcare</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Utilities">Utilities</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Education">Education</option>
+        <option value="Personal Care">Personal Care</option>
+        <option value="Housing">Housing</option>
+        <option value="Other">Other</option>
+    </select>
+</div>
 
                 <div class="form-actions">
                     <button type="submit" class="primary-button" id="save-expense-button">
@@ -605,21 +782,25 @@
                                placeholder="Not Available" required>
                     </div>
 
-                    <div class="form-group">
-                        <label for="preview-category">Category</label>
-                        <select id="preview-category" required>
-                            <option value="Uncategorized">Uncategorized</option>
-                            <option value="Food">Food</option>
-                            <option value="Shopping">Shopping</option>
-                            <option value="Transport">Transport</option>
-                            <option value="Transportation">Transportation</option>
-                            <option value="Healthcare">Healthcare</option>
-                            <option value="Utilities">Utilities</option>
-                            <option value="Entertainment">Entertainment</option>
-                            <option value="Education">Education</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </div>
+                    
+<div class="form-group">
+    <label for="preview-category">Category</label>
+    <select id="preview-category" required>
+        <option value="Uncategorized">Uncategorized</option>
+        <option value="Food">Food</option>
+        <option value="Groceries">Groceries</option>
+        <option value="Transportation">Transportation</option>
+        <option value="Healthcare">Healthcare</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Utilities">Utilities</option>
+        <option value="Entertainment">Entertainment</option>
+        <option value="Education">Education</option>
+        <option value="Personal Care">Personal Care</option>
+        <option value="Housing">Housing</option>
+        <option value="Other">Other</option>
+    </select>
+</div>
+
 
                     <div class="form-actions">
                         <button type="submit" class="primary-button" id="confirm-receipt-button">
@@ -638,6 +819,110 @@
             </div>
         </section>
 
+<!-- Monthly Budget Planner -->
+<section class="card" id="budget-section">
+
+    <div class="section-heading">
+        <h2>Monthly Budget Planner</h2>
+        <p>Set your monthly spending limit and track your expenses.</p>
+    </div>
+
+    <form id="budget-form" class="expense-form">
+
+        <div class="form-group full-width">
+            <label for="monthly-budget">
+                Monthly Budget (₹)
+            </label>
+
+            <input
+                type="number"
+                id="monthly-budget"
+                min="1"
+                max="100000000"
+                step="0.01"
+                placeholder="Enter your monthly budget"
+                required
+            >
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">
+                Save Budget
+            </button>
+        </div>
+
+        <div
+            id="budget-message"
+            class="form-message"
+            role="status"
+            aria-live="polite">
+        </div>
+
+    </form>
+
+    <div style="margin-top:25px;">
+
+        <div class="list-item">
+            <div class="item-name">Monthly Budget</div>
+            <div class="item-amount" id="budget-total">₹0.00</div>
+        </div>
+
+        <div class="list-item">
+            <div class="item-name">Spent This Month</div>
+            <div class="item-amount" id="budget-spent">₹0.00</div>
+        </div>
+
+        <div class="list-item">
+            <div class="item-name">Remaining Budget</div>
+            <div class="item-amount" id="budget-remaining">₹0.00</div>
+        </div>
+
+        <div style="margin-top:20px;">
+
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                margin-bottom:8px;
+                font-size:13px;
+            ">
+                <span>Budget Usage</span>
+                <strong id="budget-percentage">0%</strong>
+            </div>
+
+            <div style="
+                height:14px;
+                background:#e2e8f0;
+                border-radius:20px;
+                overflow:hidden;
+            ">
+
+                <div
+                    id="budget-progress"
+                    style="
+                        height:100%;
+                        width:0%;
+                        background:#2563eb;
+                        border-radius:20px;
+                        transition:width 0.3s ease;
+                    ">
+                </div>
+
+            </div>
+
+        </div>
+
+        <div
+            id="budget-alert"
+            class="form-message"
+            role="status"
+            aria-live="polite"
+            style="margin-top:15px;">
+        </div>
+
+    </div>
+
+</section>
+
         <!-- Dashboard summary -->
         <section class="summary-grid">
             <article class="card">
@@ -653,6 +938,9 @@
             </article>
         </section>
 
+
+
+
         <!-- Saved expenses and View Receipt -->
         <section class="card" id="expenses-section">
             <div class="section-heading">
@@ -665,23 +953,75 @@
         </section>
 
         <!-- Category and monthly history -->
-        <section class="content-grid">
-            <article class="card" id="category-section">
-                <div class="section-heading">
-                    <h2>Category Breakdown</h2>
-                    <p>Spending grouped by category</p>
-                </div>
-                <div id="category-list" class="message">Loading category data...</div>
-            </article>
 
-            <article class="card" id="monthly-section">
-                <div class="section-heading">
-                    <h2>Monthly History</h2>
-                    <p>Your recorded spending by month</p>
-                </div>
-                <div id="monthly-list" class="message">Loading monthly data...</div>
-            </article>
-        </section>
+
+<!-- Category, Monthly Spending Chart and Monthly History -->
+<section class="content-grid">
+
+    <!-- Category Breakdown -->
+    <article class="card" id="category-section">
+        <div class="section-heading">
+            <h2>Category Breakdown</h2>
+            <p>Spending grouped by category</p>
+        </div>
+        <div id="category-list" class="message">
+            Loading category data...
+        </div>
+    </article>
+    <!-- Monthly Notifications -->
+<article class="card" id="notifications-section">
+    <div class="section-heading">
+        <h2>Monthly Notifications</h2>
+        <p>Stay updated about your monthly spending and budget</p>
+    </div>
+
+    <div id="monthly-notifications">
+        <p>Loading notifications...</p>
+    </div>
+</article>
+
+    <!-- Monthly Spending Chart -->
+    <article class="card" id="chart-section">
+        <div class="section-heading">
+            <h2>Monthly Spending Chart</h2>
+            <p>Compare your expenses across different months</p>
+        </div>
+
+        <div style="position: relative; width: 100%; height: 350px;">
+            <canvas id="monthlySpendingChart"></canvas>
+        </div>
+    </article>
+<!-- Monthly Expense Prediction -->
+<article class="card" id="prediction-section">
+    <div class="section-heading">
+        <h2>Monthly Expense Prediction</h2>
+        <p>Estimated expenses for the upcoming month based on your spending history</p>
+    </div>
+
+    <div id="prediction-result" class="message">
+        Loading monthly prediction...
+    </div>
+
+    <div id="prediction-chart-container"
+         style="position: relative; width: 100%; height: 300px; margin-top: 20px;"
+         hidden>
+        <canvas id="prediction-chart"></canvas>
+    </div>
+</article>
+
+
+    <!-- Monthly History -->
+    <article class="card" id="monthly-section">
+        <div class="section-heading">
+            <h2>Monthly History</h2>
+            <p>Your recorded spending by month</p>
+        </div>
+        <div id="monthly-list" class="message">
+            Loading monthly data...
+        </div>
+    </article>
+
+</section>
 
         <footer class="footer">
             ExpenseWise &copy; 2026 — Expense tracking made simple.
@@ -712,7 +1052,126 @@
 </div>
 
 <script>
-    const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "http://127.0.0.1:8002";
+
+const BUDGET_STORAGE_KEY = "expensewise_monthly_budget";
+
+function getSavedBudget() {
+    const saved = localStorage.getItem(BUDGET_STORAGE_KEY);
+    const budget = Number(saved);
+
+    return saved !== null && Number.isFinite(budget) && budget > 0
+        ? budget
+        : 0;
+}
+
+function getCurrentMonth() {
+    const now = new Date();
+
+    return now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0");
+}
+
+function updateBudgetDisplay(expenses) {
+    const budget = getSavedBudget();
+    const currentMonth = getCurrentMonth();
+
+    const monthlyExpenses = expenses.filter(expense => {
+        const expenseDate =
+            expense.expense_date || expense.date || "";
+
+        return expenseDate.startsWith(currentMonth);
+    });
+
+    const spent = monthlyExpenses.reduce((total, expense) => {
+        const amount = Number(expense.amount);
+
+        return total + (
+            Number.isFinite(amount) && amount > 0
+                ? amount
+                : 0
+        );
+    }, 0);
+
+    const remaining = budget - spent;
+
+    const percentage = budget > 0
+        ? (spent / budget) * 100
+        : 0;
+
+    document.getElementById("budget-total").textContent =
+        formatAmount(budget);
+
+    document.getElementById("budget-spent").textContent =
+        formatAmount(spent);
+
+    document.getElementById("budget-remaining").textContent =
+        formatAmount(remaining);
+
+    document.getElementById("budget-percentage").textContent =
+        Math.round(percentage) + "%";
+
+    const progress = document.getElementById("budget-progress");
+
+    progress.style.width =
+        Math.min(percentage, 100) + "%";
+
+    progress.style.background =
+        percentage > 100 ? "#dc2626" :
+        percentage >= 80 ? "#f59e0b" :
+        "#2563eb";
+
+    const alert = document.getElementById("budget-alert");
+
+    if (budget === 0) {
+        alert.textContent =
+            "Set your monthly budget to start tracking.";
+        alert.className = "form-message";
+    } else if (spent > budget) {
+        alert.textContent =
+            "Budget exceeded by " + formatAmount(spent - budget) + ".";
+        alert.className = "form-message error";
+    } else if (percentage >= 80) {
+        alert.textContent =
+            "Warning: You have used " +
+            Math.round(percentage) +
+            "% of your monthly budget.";
+        alert.className = "form-message error";
+    } else {
+        alert.textContent =
+            "You are within your monthly budget.";
+        alert.className = "form-message success";
+    }
+}
+
+document.getElementById("budget-form").addEventListener(
+    "submit",
+    function(event) {
+        event.preventDefault();
+
+        const input = document.getElementById("monthly-budget");
+        const budget = Number(input.value);
+
+        if (!Number.isFinite(budget) || budget <= 0) {
+            document.getElementById("budget-message").textContent =
+                "Enter a valid monthly budget.";
+            return;
+        }
+
+        localStorage.setItem(
+            BUDGET_STORAGE_KEY,
+            budget.toString()
+        );
+
+        document.getElementById("budget-message").textContent =
+            "Monthly budget saved successfully!";
+
+        updateBudgetDisplay(window.expensewiseExpenses || []);
+    }
+);
+
+document.getElementById("monthly-budget").value =
+    getSavedBudget() || "";
 
     let scannedReceiptFilename = null;
     let editingExpenseId = null;
@@ -869,6 +1328,171 @@
         }
     }
 
+// =========================================================
+// MONTHLY EXPENSE PREDICTION
+// =========================================================
+
+
+let predictionChart = null;
+
+async function loadMonthlyPrediction() {
+    const container = document.getElementById("prediction-result");
+    const chartContainer = document.getElementById("prediction-chart-container");
+
+    if (!container) return;
+
+    container.textContent = "Loading monthly prediction...";
+    container.className = "message";
+
+    if (chartContainer) {
+        chartContainer.hidden = true;
+    }
+
+    try {
+        const data = await fetchJSON("/expenses/prediction");
+
+        container.replaceChildren();
+
+        if (!data.prediction_available) {
+            container.textContent = data.message ||
+                "At least three months of expense history are required for prediction.";
+
+            container.className = "message";
+
+            if (predictionChart) {
+                predictionChart.destroy();
+                predictionChart = null;
+            }
+
+            return;
+        }
+
+        const heading = document.createElement("h3");
+        heading.textContent = "Predicted Expenses";
+
+        const amount = document.createElement("div");
+        amount.className = "item-amount";
+        amount.textContent = formatAmount(data.predicted_amount);
+
+        const month = document.createElement("p");
+        month.textContent = "Forecast month: " + data.forecast_month;
+
+        const method = document.createElement("p");
+        method.textContent = "Prediction method: " + data.method;
+
+        const history = document.createElement("p");
+        history.textContent =
+            "Months analysed: " + data.months_analysed;
+
+        container.append(heading, amount, month, method, history);
+        container.className = "message";
+
+        // Display historical and predicted expenses.
+        const historical = data.historical_monthly_totals || [];
+
+        const labels = historical.map(item => item.month);
+        const amounts = historical.map(item => Number(item.total_amount));
+
+        labels.push(data.forecast_month);
+        amounts.push(Number(data.predicted_amount));
+
+        const canvas = document.getElementById("prediction-chart");
+
+        if (!canvas || typeof Chart === "undefined") {
+            console.error("Prediction chart canvas or Chart.js is unavailable.");
+            return;
+        }
+
+        if (predictionChart) {
+            predictionChart.destroy();
+        }
+
+        predictionChart = new Chart(canvas, {
+            type: "bar",
+
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Monthly Expenses (₹)",
+                    data: amounts,
+                    borderWidth: 1
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return "₹" + value.toLocaleString("en-IN");
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        chartContainer.hidden = false;
+
+    } catch (error) {
+        console.error("Prediction loading failed:", error);
+
+        showError(
+            "prediction-result",
+            "Could not load monthly prediction: " + error.message
+        );
+    }
+}
+// =========================================================
+// LOAD MONTHLY NOTIFICATIONS
+// =========================================================
+
+async function loadMonthlyNotifications() {
+    const container = document.getElementById("monthly-notifications");
+
+    if (!container) return;
+
+    container.textContent = "Loading notifications...";
+    container.className = "message";
+
+    try {
+        const data = await fetchJSON("/notifications/monthly");
+
+        container.replaceChildren();
+
+        if (!data.notifications || data.notifications.length === 0) {
+            container.textContent =
+                "No new notifications. Your spending is within the alert thresholds.";
+
+            return;
+        }
+
+        data.notifications.forEach(notification => {
+            const item = document.createElement("div");
+            item.className = "notification-item";
+
+            const heading = document.createElement("h3");
+            heading.textContent = notification.title;
+
+            const message = document.createElement("p");
+            message.textContent = notification.message;
+
+            item.append(heading, message);
+            container.appendChild(item);
+        });
+
+    } catch (error) {
+        console.error("Notification loading failed:", error);
+
+        container.textContent =
+            "Could not load notifications: " + error.message;
+    }
+}
+
     // Load saved expenses and show a View Receipt button where applicable.
     async function loadExpenses() {
         const container = document.getElementById("expenses-list");
@@ -889,6 +1513,9 @@
                     "Check the response in http://127.0.0.1:8000/docs."
                 );
             }
+
+            window.expensewiseExpenses = expenses;
+            updateBudgetDisplay(expenses);
 
             if (expenses.length === 0) {
                 container.textContent = "No expenses saved yet.";
@@ -1114,16 +1741,92 @@
 
         try {
             await Promise.all([
-                loadSummary(),
-                loadCategories(),
-                loadMonthlyHistory(),
-                loadExpenses()
-            ]);
+    loadSummary(),
+    loadCategories(),
+    loadMonthlyHistory(),
+    loadMonthlyPrediction(),
+    loadMonthlyNotifications(),
+    loadExpenses(),
+    loadMonthlySpendingChart()
+]);
         } finally {
             button.disabled = false;
             button.textContent = "Refresh Data";
         }
     }
+
+let monthlySpendingChart = null;
+
+
+async function loadMonthlySpendingChart() {
+    const canvas = document.getElementById("monthlySpendingChart");
+
+    if (!canvas) return;
+
+    try {
+        const response = await fetch(
+            `${API_BASE}/expenses/monthly-history`
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load monthly expenses");
+        }
+
+        const data = await response.json();
+
+        // Read the actual backend response
+        const monthlyData = data.monthly_history || [];
+
+        // Month labels
+        const labels = monthlyData.map(item => item.month);
+
+        // Expense amounts
+        const amounts = monthlyData.map(item =>
+            Number(item.total_amount || 0)
+        );
+
+        // Destroy previous chart before refreshing
+        if (monthlySpendingChart) {
+            monthlySpendingChart.destroy();
+        }
+
+        // Create chart
+        monthlySpendingChart = new Chart(canvas, {
+            type: "bar",
+
+            data: {
+                labels: labels,
+
+                datasets: [{
+                    label: "Monthly Expenses (₹)",
+                    data: amounts,
+                    borderWidth: 1
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+
+                        ticks: {
+                            callback: function(value) {
+                                return "₹" + value.toLocaleString("en-IN");
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+    } catch (error) {
+        console.error("Monthly Spending Chart Error:", error);
+    }
+}
+
 
     function setFormMessage(message, type = "") {
         const element = document.getElementById("form-message");
@@ -1366,8 +2069,11 @@
             scannedReceiptFilename = data.receipt_filename;
             populateReceiptPreview(data);
 
+            const conversionMessage = data.conversion_message
+                ? " " + data.conversion_message
+                : "";
             setScannerMessage(
-                "Scan complete. Review the fields below and correct anything that looks wrong.",
+                "Scan complete. Review the fields below and correct anything that looks wrong." + conversionMessage,
                 "success"
             );
 
@@ -1416,7 +2122,39 @@
         setScannerMessage("Saving the confirmed expense...");
 
         try {
-            await fetchJSON("/confirm-receipt", {
+
+    const duplicateCheck = await fetchJSON("/check-duplicate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            merchant,
+            expense_date: expenseDate,
+            amount,
+            category,
+            receipt_filename: scannedReceiptFilename
+        })
+    });
+
+    if (duplicateCheck.possible_duplicate) {
+        const duplicateDetails = duplicateCheck.matches
+            .map(item =>
+                `${item.merchant} | ${item.expense_date} | ₹${Number(item.amount).toFixed(2)}`
+            )
+            .join("\n");
+
+        const saveAnyway = window.confirm(
+            "Possible duplicate receipt found!\n\n" +
+            duplicateDetails +
+            "\n\nDo you still want to save this expense?"
+        );
+
+        if (!saveAnyway) {
+            setScannerMessage("Saving cancelled. No new expense was added.");
+            return;
+        }
+    }
+
+    await fetchJSON("/confirm-receipt", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -1501,9 +2239,281 @@
     });
 
     document.getElementById("refresh-button").addEventListener("click", loadDashboard);
+     function getCurrentBudgetMonth() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+    
+async function loadBudget() {
+    const month = getCurrentBudgetMonth();
+
+    const budgetInput = document.getElementById("monthly-budget");
+    const summary = document.getElementById("budget-summary");
+
+    try {
+        const budget = await fetchJSON(
+            "/budgets/" + encodeURIComponent(month)
+        );
+
+        if (budgetInput) {
+            budgetInput.value =
+                budget.amount > 0 ? budget.amount : "";
+        }
+
+        await updateBudgetSummary();
+
+    } catch (error) {
+        console.error("Loading budget failed:", error);
+
+        if (summary) {
+            summary.textContent =
+                "Unable to load budget: " + error.message;
+        }
+    }
+}
+
+async function updateBudgetSummary() {
+    const month = getCurrentBudgetMonth();
+
+    const budgetInput = document.getElementById("monthly-budget");
+    const summary = document.getElementById("budget-summary");
+    const progressContainer =
+        document.getElementById("budget-progress-container");
+
+    const spentElement = document.getElementById("budget-spent");
+    const remainingElement = document.getElementById("budget-remaining");
+    const progress = document.getElementById("budget-progress");
+
+    if (!budgetInput) {
+        console.error("Monthly budget input not found.");
+        return;
+    }
+
+    const budgetAmount = Number(budgetInput.value);
+
+    if (!Number.isFinite(budgetAmount) || budgetAmount <= 0) {
+        if (summary) {
+            summary.textContent =
+                "Set your monthly budget to get started.";
+        }
+
+        if (progressContainer) {
+            progressContainer.hidden = true;
+        }
+
+        return;
+    }
+
+    try {
+        const historyData = await fetchJSON(
+            "/expenses/monthly-history"
+        );
+
+        const monthRecord = (
+            historyData.monthly_history || []
+        ).find(item => item.month === month);
+
+        const spent = Number(monthRecord?.total_amount || 0);
+        const remaining = budgetAmount - spent;
+        const percentage = (spent / budgetAmount) * 100;
+
+        if (spentElement) {
+            spentElement.textContent = "₹" + spent.toFixed(2);
+        }
+
+        if (remainingElement) {
+            remainingElement.textContent =
+                "₹" + remaining.toFixed(2);
+        }
+
+        if (progress) {
+            progress.value = Math.min(percentage, 100);
+        }
+
+        if (progressContainer) {
+            progressContainer.hidden = false;
+        }
+
+        if (summary) {
+            if (percentage >= 100) {
+                summary.textContent =
+                    "Warning! You have exceeded your monthly budget.";
+            } else if (percentage >= 80) {
+                summary.textContent =
+                    "Warning! You have used " +
+                    percentage.toFixed(1) +
+                    "% of your monthly budget.";
+            } else {
+                summary.textContent =
+                    "You have used " +
+                    percentage.toFixed(1) +
+                    "% of your monthly budget.";
+            }
+        }
+
+    } catch (error) {
+        console.error("Budget calculation failed:", error);
+
+        if (summary) {
+            summary.textContent =
+                "Unable to calculate budget: " + error.message;
+        }
+    }
+}
+
+// ================= AUTHENTICATION =================
+
+const authForm = document.getElementById("auth-form");
+const authSwitch = document.getElementById("auth-switch");
+const authTitle = document.getElementById("auth-title");
+const authSubmit = document.getElementById("auth-submit");
+const authMessage = document.getElementById("auth-message");
+const nameGroup = document.getElementById("name-group");
+
+const authScreen = document.getElementById("auth-screen");
+const dashboardScreen = document.getElementById("dashboard-screen");
+
+let isSignupMode = false;
+
+// Switch between Login and Sign Up
+authSwitch.addEventListener("click", function () {
+    isSignupMode = !isSignupMode;
+
+    authTitle.textContent = isSignupMode ? "Sign Up" : "Login";
+    authSubmit.textContent = isSignupMode ? "Create Account" : "Login";
+
+    nameGroup.hidden = !isSignupMode;
+
+    authSwitch.textContent = isSignupMode ? "Login" : "Sign Up";
+
+    document.getElementById("auth-switch-text").textContent =
+        isSignupMode
+            ? "Already have an account?"
+            : "Don't have an account?";
+
+    authMessage.textContent = "";
+});
+
+// Login and Sign Up
+authForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const name = document.getElementById("auth-name").value.trim();
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+
+    const endpoint = isSignupMode ? "/signup" : "/login";
+
+    const body = isSignupMode
+        ? { name, email, password }
+        : { email, password };
+
+    authSubmit.disabled = true;
+
+    try {
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(body)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.detail || result.message || "Request failed"
+            );
+        }
+
+        if (isSignupMode) {
+            authMessage.style.color = "green";
+            authMessage.textContent =
+                "Account created successfully! Please log in.";
+
+            isSignupMode = false;
+            authTitle.textContent = "Login";
+            authSubmit.textContent = "Login";
+            nameGroup.hidden = true;
+            authSwitch.textContent = "Sign Up";
+
+            document.getElementById("auth-switch-text").textContent =
+                "Don't have an account?";
+
+            document.getElementById("auth-password").value = "";
+
+        } else {
+            sessionStorage.setItem(
+                "expensewiseUser",
+                JSON.stringify(result.user)
+            );
+
+            authScreen.hidden = true;
+            dashboardScreen.hidden = false;
+            updateProfile();
+
+
+            setTodayAsDefault();
+
+            await loadDashboard();
+            await loadBudget();
+        }
+
+    } catch (error) {
+        authMessage.style.color = "red";
+        authMessage.textContent = error.message;
+
+    } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent =
+            isSignupMode ? "Create Account" : "Login";
+    }
+});
+
+// Restore current browser session
+const savedUser = sessionStorage.getItem("expensewiseUser");
+
+if (savedUser) {
+    authScreen.hidden = true;
+    dashboardScreen.hidden = false;
 
     setTodayAsDefault();
     loadDashboard();
+    loadBudget();
+}
+// Profile Dropdown
+const profileButton = document.getElementById("profile-button");
+const profileDropdown = document.getElementById("profile-dropdown");
+
+profileButton.addEventListener("click", () => {
+    profileDropdown.hidden = !profileDropdown.hidden;
+});
+
+// Display logged-in user details
+function updateProfile() {
+    const user = JSON.parse(
+        sessionStorage.getItem("expensewiseUser") || "null"
+    );
+
+    if (!user) return;
+
+    document.getElementById("profile-name").textContent =
+        user.name || "Profile";
+
+    document.getElementById("dropdown-name").textContent =
+        user.name || "";
+
+    document.getElementById("dropdown-email").textContent =
+        user.email || "";
+}
+
+// Logout
+document.getElementById("logout-button").addEventListener("click", () => {
+    sessionStorage.removeItem("expensewiseUser");
+    location.reload();
+});
+
 </script>
 </body>
 </html>
