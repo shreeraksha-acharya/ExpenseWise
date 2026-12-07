@@ -1,10 +1,10 @@
 import os
 import re
 import uuid
-import sqlite3
+import shutil
 import json
 import urllib.request
-from urllib.parse import urlencode
+from urllib.parse import urlencode, quote
 from datetime import date, datetime
 import traceback
 import time
@@ -33,7 +33,7 @@ from fastapi import (
     File,
     HTTPException,
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from database import (
@@ -43,7 +43,9 @@ from database import (
     update_expense,
     save_budget,
     get_budget,
-    DATABASE_PATH,
+    get_connection,
+    is_postgres,
+    database_status,
     create_user,
     get_user_by_email,
 )
@@ -58,9 +60,15 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+# Use the system Tesseract executable on Render/Linux, while keeping
+# the existing Windows installation path for local development.
+_tesseract_path = shutil.which("tesseract")
+if _tesseract_path:
+    pytesseract.pytesseract.tesseract_cmd = _tesseract_path
+else:
+    _windows_tesseract = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+    if os.path.isfile(_windows_tesseract):
+        pytesseract.pytesseract.tesseract_cmd = _windows_tesseract
 
 ALLOWED_EXTENSIONS = {
     ".jpg",
@@ -83,6 +91,43 @@ MIME_TYPES = {
     ".tif": "image/tiff",
     ".tiff": "image/tiff",
 }
+
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+STORAGE_BUCKET = "receipt-images"
+
+def storage_is_enabled():
+    return bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
+
+def _storage_request(filename, method="GET", content=None):
+    safe_name = validate_receipt_filename(filename)
+    url = (
+        f"{SUPABASE_URL}/storage/v1/object/"
+        f"{STORAGE_BUCKET}/{quote(safe_name)}"
+    )
+    headers = {
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+    }
+    if content is not None:
+        extension = os.path.splitext(safe_name)[1].lower()
+        headers["Content-Type"] = MIME_TYPES.get(extension, "application/octet-stream")
+        headers["x-upsert"] = "true"
+    request = urllib.request.Request(url, data=content, headers=headers, method=method)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+def upload_receipt_to_storage(filename, content):
+    if storage_is_enabled():
+        _storage_request(filename, method="POST", content=content)
+
+def download_receipt_from_storage(filename):
+    return _storage_request(filename, method="GET")
+
+def delete_receipt_from_storage(filename):
+    if storage_is_enabled():
+        _storage_request(filename, method="DELETE")
 
 
 app = FastAPI(
@@ -309,10 +354,19 @@ async def save_uploaded_file(file: UploadFile):
         with open(file_path, "wb") as buffer:
             buffer.write(content)
 
+        # Keep the local file for OCR processing and also persist it in
+        # private Supabase Storage when cloud credentials are configured.
+        if storage_is_enabled():
+            upload_receipt_to_storage(unique_name, content)
+
     except HTTPException:
+        if os.path.isfile(file_path):
+            os.remove(file_path)
         raise
 
-    except OSError as error:
+    except Exception as error:
+        if os.path.isfile(file_path):
+            os.remove(file_path)
         raise HTTPException(
             status_code=500,
             detail=f"Unable to save receipt: {error}",
@@ -857,7 +911,7 @@ def validate_receipt_filename(filename):
             detail="Invalid receipt path.",
         )
 
-    if not os.path.isfile(file_path):
+    if not os.path.isfile(file_path) and not storage_is_enabled():
         raise HTTPException(
             status_code=404,
             detail="Receipt image not found. Please upload it again.",
@@ -869,7 +923,9 @@ def validate_receipt_filename(filename):
 # =========================================================
 # HOME
 # =========================================================
-
+@app.get("/database-status")
+def check_database_status():
+    return database_status()
 @app.get("/")
 def home():
     return {
@@ -1421,7 +1477,6 @@ def confirm_receipt(expense: ReceiptConfirm):
 # =========================================================
 # SMART DUPLICATE RECEIPT DETECTOR
 # =========================================================
-
 @app.post("/check-duplicate")
 def check_duplicate_receipt(expense: ReceiptConfirm):
 
@@ -1432,17 +1487,16 @@ def check_duplicate_receipt(expense: ReceiptConfirm):
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT id, merchant, expense_date, amount, category
-            FROM expenses
-            WHERE LOWER(TRIM(merchant)) = ?
-              AND expense_date = ?
-              AND ROUND(amount, 2) = ?
-        """, (merchant, expense_date, amount))
+    SELECT id, merchant, expense_date, amount, category
+    FROM expenses
+    WHERE LOWER(TRIM(merchant)) = LOWER(TRIM(?))
+      AND expense_date = ?
+      AND ROUND(CAST(amount AS NUMERIC), 2) = ?
+""", (merchant, expense_date, amount))
 
         matches = [dict(row) for row in cursor.fetchall()]
 
@@ -1465,6 +1519,11 @@ def check_duplicate_receipt(expense: ReceiptConfirm):
     finally:
         if connection is not None:
             connection.close()
+
+
+
+
+
 
 
 # =========================================================
@@ -1512,8 +1571,8 @@ async def parse_receipt(file: UploadFile = File(...)):
                     if parsed_date is not None:
                         expense_id = add_expense(
                             merchant=merchant or "Unknown Merchant",
-                            expense_date=parsed_date.isoformat(),
-                            amount=round(numeric_amount, 2),
+
+
                             category=category,
                             receipt_filename=stored_filename,
                         )
@@ -1642,8 +1701,7 @@ def view_saved_receipt(expense_id: int):
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute(
@@ -1675,16 +1733,23 @@ def view_saved_receipt(expense_id: int):
             receipt_filename
         )
 
-        image_path = os.path.realpath(
-            os.path.join(UPLOAD_FOLDER, safe_filename)
-        )
-
         extension = os.path.splitext(safe_filename)[1].lower()
         media_type = MIME_TYPES.get(
             extension,
             "application/octet-stream",
         )
 
+        if storage_is_enabled():
+            image_bytes = download_receipt_from_storage(safe_filename)
+            return Response(
+                content=image_bytes,
+                media_type=media_type,
+                headers={"Content-Disposition": f'inline; filename="{safe_filename}"'},
+            )
+
+        image_path = os.path.realpath(
+            os.path.join(UPLOAD_FOLDER, safe_filename)
+        )
         return FileResponse(
             path=image_path,
             media_type=media_type,
@@ -1715,8 +1780,7 @@ def delete_expense(expense_id: int):
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute(
@@ -1752,14 +1816,18 @@ def delete_expense(expense_id: int):
                 safe_filename = validate_receipt_filename(
                     receipt_filename
                 )
-                image_path = os.path.join(
-                    UPLOAD_FOLDER,
-                    safe_filename,
-                )
-
-                if os.path.isfile(image_path):
-                    os.remove(image_path)
+                if storage_is_enabled():
+                    delete_receipt_from_storage(safe_filename)
                     image_deleted = True
+                else:
+                    image_path = os.path.join(
+                        UPLOAD_FOLDER,
+                        safe_filename,
+                    )
+
+                    if os.path.isfile(image_path):
+                        os.remove(image_path)
+                        image_deleted = True
 
             except HTTPException as error:
                 # The database entry has already been deleted.
@@ -1809,8 +1877,7 @@ def expenses_summary():
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute(
@@ -1869,8 +1936,7 @@ def monthly_expenses(year: int = None, month: int = None):
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute(
@@ -1963,8 +2029,7 @@ def expense_category_summary():
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute(
@@ -2015,8 +2080,7 @@ def monthly_expense_history():
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute(
@@ -2129,8 +2193,7 @@ def monthly_spending_notifications():
         today = date.today()
         current_month = today.strftime("%Y-%m")
 
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute("""
@@ -2202,8 +2265,7 @@ def predict_monthly_expenses():
     connection = None
 
     try:
-        connection = sqlite3.connect(DATABASE_PATH)
-        connection.row_factory = sqlite3.Row
+        connection = get_connection()
         cursor = connection.cursor()
 
         cursor.execute("""
