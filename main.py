@@ -1,31 +1,11 @@
 import os
 import re
 import uuid
-import shutil
-import json
-import urllib.request
-from urllib.parse import urlencode, quote
+import sqlite3
 from datetime import date, datetime
-import traceback
-import time
 
 import cv2
 import pytesseract
-from passlib.context import CryptContext
-from pydantic import BaseModel, EmailStr
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
-class SignupRequest(BaseModel):
-    name: str
-    email: EmailStr
-    password: str
-
-
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
 
 from fastapi import (
     FastAPI,
@@ -33,23 +13,24 @@ from fastapi import (
     File,
     HTTPException,
 )
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from passlib.context import CryptContext
+pwd_context = CryptContext(
+    schemes=["bcrypt"],
+    deprecated="auto"
+)
+from pydantic import EmailStr
 from database import (
     initialize_database,
     add_expense,
     get_all_expenses,
-    update_expense,
-    save_budget,
-    get_budget,
-    get_connection,
-    is_postgres,
-    database_status,
-    create_user,
     get_user_by_email,
+    create_user,
+    get_budget,
+    DATABASE_PATH,
 )
-
 
 # =========================================================
 # CONFIGURATION
@@ -60,15 +41,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Use the system Tesseract executable on Render/Linux, while keeping
-# the existing Windows installation path for local development.
-_tesseract_path = shutil.which("tesseract")
-if _tesseract_path:
-    pytesseract.pytesseract.tesseract_cmd = _tesseract_path
-else:
-    _windows_tesseract = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-    if os.path.isfile(_windows_tesseract):
-        pytesseract.pytesseract.tesseract_cmd = _windows_tesseract
+pytesseract.pytesseract.tesseract_cmd = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+)
 
 ALLOWED_EXTENSIONS = {
     ".jpg",
@@ -93,43 +68,6 @@ MIME_TYPES = {
 }
 
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
-SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
-STORAGE_BUCKET = "receipt-images"
-
-def storage_is_enabled():
-    return bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
-
-def _storage_request(filename, method="GET", content=None):
-    safe_name = validate_receipt_filename(filename)
-    url = (
-        f"{SUPABASE_URL}/storage/v1/object/"
-        f"{STORAGE_BUCKET}/{quote(safe_name)}"
-    )
-    headers = {
-        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-        "apikey": SUPABASE_SERVICE_ROLE_KEY,
-    }
-    if content is not None:
-        extension = os.path.splitext(safe_name)[1].lower()
-        headers["Content-Type"] = MIME_TYPES.get(extension, "application/octet-stream")
-        headers["x-upsert"] = "true"
-    request = urllib.request.Request(url, data=content, headers=headers, method=method)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
-
-def upload_receipt_to_storage(filename, content):
-    if storage_is_enabled():
-        _storage_request(filename, method="POST", content=content)
-
-def download_receipt_from_storage(filename):
-    return _storage_request(filename, method="GET")
-
-def delete_receipt_from_storage(filename):
-    if storage_is_enabled():
-        _storage_request(filename, method="DELETE")
-
-
 app = FastAPI(
     title="ExpenseWise API",
     description=(
@@ -138,6 +76,64 @@ app = FastAPI(
     ),
     version="1.5.0",
 )
+
+
+# =========================================================
+# CORS CONFIGURATION
+# =========================================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "null",
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# =========================================================
+# REQUEST MODELS
+# =========================================================
+
+class ExpenseCreate(BaseModel):
+    merchant: str = Field(min_length=1, max_length=150)
+    expense_date: date
+    amount: float = Field(gt=0, le=100000000)
+    category: str = Field(min_length=1, max_length=50)
+
+
+class ReceiptConfirm(BaseModel):
+    merchant: str = Field(min_length=1, max_length=150)
+    expense_date: date
+    amount: float = Field(gt=0, le=100000000)
+    category: str = Field(min_length=1, max_length=50)
+    receipt_filename: str = Field(min_length=1, max_length=255)
+class SignupRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=6)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+# =========================================================
+# DATABASE INITIALIZATION
+# =========================================================
+
+@app.on_event("startup")
+def startup_event():
+    initialize_database()
+
+
+# =========================================================
+# SIGNUP AND LOGIN
+# =========================================================
 
 @app.post("/signup")
 def signup(user: SignupRequest):
@@ -194,55 +190,10 @@ def login(user: LoginRequest):
         }
     }
 
-# =========================================================
-# CORS CONFIGURATION
-# =========================================================
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-        "null",
-    ],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-# =========================================================
-# REQUEST MODELS
-# =========================================================
-
-class ExpenseCreate(BaseModel):
-    merchant: str = Field(min_length=1, max_length=150)
-    expense_date: date
-    amount: float = Field(gt=0, le=100000000)
-    category: str = Field(min_length=1, max_length=50)
-
-
-class ReceiptConfirm(BaseModel):
-    merchant: str = Field(min_length=1, max_length=150)
-    expense_date: date
-    amount: float = Field(gt=0, le=100000000)
-    category: str = Field(min_length=1, max_length=50)
-    receipt_filename: str = Field(min_length=1, max_length=255)
-
-
-# =========================================================
-# DATABASE INITIALIZATION
-# =========================================================
-
-@app.on_event("startup")
-def startup_event():
-    initialize_database()
-
 
 # =========================================================
 # DATE NORMALIZATION
 # =========================================================
-
 
 def normalize_date(value):
     """Convert supported receipt date formats to YYYY-MM-DD."""
@@ -255,62 +206,44 @@ def normalize_date(value):
     formats = [
         "%Y-%m-%d",
         "%Y/%m/%d",
-
-        # Indian date formats: DD/MM/YYYY
         "%d-%m-%Y",
         "%d/%m/%Y",
         "%d-%m-%y",
         "%d/%m/%y",
-
-        # US date formats: MM/DD/YYYY
-        "%m/%d/%Y",
-        "%m-%d-%Y",
-        "%m/%d/%y",
-        "%m-%d-%y",
-
-        # Month-name formats
         "%d %b %Y",
         "%d %B %Y",
-        "%b %d %Y",
-        "%B %d %Y",
-        "%b %d, %Y",
-        "%B %d, %Y",
     ]
-
-    cleaned = value.replace(".", "")
 
     for fmt in formats:
         try:
-            return datetime.strptime(
-                cleaned, fmt
-            ).date().isoformat()
-
+            return datetime.strptime(value, fmt).date().isoformat()
         except ValueError:
             continue
 
-    return None
+    cleaned = value.replace(".", "")
 
-# =========================================================
-# PARSE STORED EXPENSE DATE
-# =========================================================
+    for fmt in ("%d %b %Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(cleaned, fmt).date().isoformat()
+        except ValueError:
+            continue
+
+    return value
+
 
 def parse_stored_date(value):
+    """Convert a database date to a Python date object."""
+
     if not value:
         return None
 
+    normalized = normalize_date(value)
+
     try:
-        normalized = normalize_date(value)
-
-        if not normalized:
-            return None
-
-        return datetime.strptime(
-            normalized,
-            "%Y-%m-%d"
-        ).date()
-
-    except (ValueError, TypeError):
+        return date.fromisoformat(normalized)
+    except (TypeError, ValueError):
         return None
+
 
 # =========================================================
 # SAVE UPLOADED RECEIPT
@@ -354,19 +287,10 @@ async def save_uploaded_file(file: UploadFile):
         with open(file_path, "wb") as buffer:
             buffer.write(content)
 
-        # Keep the local file for OCR processing and also persist it in
-        # private Supabase Storage when cloud credentials are configured.
-        if storage_is_enabled():
-            upload_receipt_to_storage(unique_name, content)
-
     except HTTPException:
-        if os.path.isfile(file_path):
-            os.remove(file_path)
         raise
 
-    except Exception as error:
-        if os.path.isfile(file_path):
-            os.remove(file_path)
+    except OSError as error:
         raise HTTPException(
             status_code=500,
             detail=f"Unable to save receipt: {error}",
@@ -378,6 +302,9 @@ async def save_uploaded_file(file: UploadFile):
     return file_path, original_name, unique_name
 
 
+# =========================================================
+# IMAGE PREPROCESSING
+# =========================================================
 
 def preprocess_image(image_path):
     image = cv2.imread(image_path)
@@ -387,28 +314,16 @@ def preprocess_image(image_path):
 
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
-    height, width = gray.shape
-
-    # Enlarge small receipt images
-    if max(height, width) < 1500:
-        scale = 1500 / max(height, width)
-
-        gray = cv2.resize(
-            gray,
-            None,
-            fx=scale,
-            fy=scale,
-            interpolation=cv2.INTER_CUBIC,
-        )
-
-    # Reduce image noise
-    gray = cv2.GaussianBlur(
+    gray = cv2.resize(
         gray,
-        (3, 3),
-        0,
+        None,
+        fx=2,
+        fy=2,
+        interpolation=cv2.INTER_CUBIC,
     )
 
-    # Improve text contrast
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
+
     processed = cv2.adaptiveThreshold(
         gray,
         255,
@@ -422,66 +337,38 @@ def preprocess_image(image_path):
 
 
 # =========================================================
-# IMAGE PREPROCESSING
+# OCR TEXT EXTRACTION
 # =========================================================
 
-
-
 def extract_ocr_text(image_path):
-    """
-    OCR extraction with timing diagnostics.
-    Keeps both PSM 6 and PSM 11 detection modes.
-    """
-
-    total_start = time.perf_counter()
-
-    # Step 1: Image preprocessing
-    preprocess_start = time.perf_counter()
     processed_image = preprocess_image(image_path)
-    preprocess_time = time.perf_counter() - preprocess_start
 
-    # Step 2: First OCR attempt
-    ocr_start = time.perf_counter()
     text_block = pytesseract.image_to_string(
         processed_image,
         config="--oem 3 --psm 6",
     )
-    first_ocr_time = time.perf_counter() - ocr_start
 
-        # Step 3: Use the first OCR result
-    result = text_block.strip()
-
-    # Step 4: Retry OCR only if the first result is too short
-    readable_letters = len(
-        re.findall(r"[A-Za-z]", result)
+    text_sparse = pytesseract.image_to_string(
+        processed_image,
+        config="--oem 3 --psm 11",
     )
 
-    second_ocr_time = 0
-
-    if readable_letters < 20:
-        second_start = time.perf_counter()
-
-        text_sparse = pytesseract.image_to_string(
-            processed_image,
-            config="--oem 3 --psm 11",
+    def score_text(text):
+        amount_pattern = (
+            r"(?<![\d.])"
+            r"(?:\d{1,3}(?:,\d{3})+|\d+)"
+            r"\.\d{2}(?!\d)"
         )
 
-        second_ocr_time = time.perf_counter() - second_start
+        amounts = re.findall(amount_pattern, text)
+        letters = re.findall(r"[A-Za-z]", text)
 
-        if len(text_sparse.strip()) > len(result):
-            result = text_sparse.strip()
+        return len(amounts) * 5 + len(letters)
 
-    # Step 5: Calculate OCR time
-    total_time = time.perf_counter() - total_start
+    if score_text(text_sparse) > score_text(text_block):
+        return text_sparse
 
-    print("\n===== OCR PERFORMANCE =====")
-    print(f"Image preprocessing: {preprocess_time:.2f} seconds")
-    print(f"First OCR (PSM 6): {first_ocr_time:.2f} seconds")
-    print(f"Second OCR (PSM 11): {second_ocr_time:.2f} seconds")
-    print(f"Total OCR time: {total_time:.2f} seconds")
-    print("===========================\n")
-
-    return result
+    return text_block
 
 
 # =========================================================
@@ -499,96 +386,81 @@ def find_merchant(text):
     ]
 
     ignored_phrases = [
-        "receipt", "invoice", "tax", "total", "subtotal",
-        "amount", "date", "time", "terminal", "cashier",
-        "ticket", "gst", "vat", "cash", "change",
-        "bank card", "approval", "thank you", "thankyou",
-        "address", "phone", "telephone", "customer",
-        "description", "quantity", "price", "table",
-        "pax", "billing", "shipping", "delivery",
-"good food", "great prices"
+        "receipt", "invoice", "tax invoice", "total",
+        "subtotal", "amount", "date", "time",
+        "terminal", "cashier", "ticket", "gst",
+        "vat", "tax", "cash", "change", "bank card",
+        "approval", "thank you", "thankyou", "address",
+        "phone", "telephone", "customer", "description",
+        "quantity", "price", "table", "pax",
+        "before vat", "open time", "pos id", "tax id",
     ]
 
-    candidates = []
+    for line in lines[:10]:
+        cleaned = re.sub(
+            r"^[^A-Za-z]+|[^A-Za-z0-9&'. -]+$",
+            "",
+            line,
+        ).strip()
 
-    for index, line in enumerate(lines[:10]):
-        if re.search(r"\d", line):
+        if len(cleaned) < 3:
             continue
 
-        cleaned = re.sub(r"[^A-Za-z&'. -]", " ", line)
-        cleaned = re.sub(
-    r"^\s*ef(?=MarketFresh)",
-    "",
-    cleaned,
-    flags=re.IGNORECASE
-)
+        lower_line = cleaned.lower()
 
-        for phrase in ignored_phrases:
-            cleaned = re.sub(
-                rf"\b{re.escape(phrase)}\b",
-                " ",
-                cleaned,
-                flags=re.IGNORECASE
+        if any(phrase in lower_line for phrase in ignored_phrases):
+            continue
+
+        if re.search(r"\b\d{3,}\b", cleaned):
+            continue
+
+        letters = re.findall(r"[A-Za-z]", cleaned)
+        digits = sum(character.isdigit() for character in cleaned)
+
+        if len(letters) < 4:
+            continue
+
+        if digits > len(cleaned) / 3:
+            continue
+
+        if len(letters) / len(cleaned) < 0.5:
+            continue
+
+        words = cleaned.split()
+
+        if len(words) >= 4:
+            short_words = sum(
+                1 for word in words if len(word) <= 2
             )
 
-        cleaned = re.sub(r"\s+", " ", cleaned).strip(" .'-")
-
-        if len(cleaned) < 5:
-            continue
-            if len(re.findall(r"[A-Za-z]", cleaned)) < 5:
+            if short_words / len(words) >= 0.5:
                 continue
 
-        # Reject repeated OCR characters and meaningless text
-        words = cleaned.upper().split()
+            normalized_words = [
+                re.sub(r"[^a-z]", "", word.lower())
+                for word in words
+            ]
 
-        if len(words) >= 3:
-            unique_words = set(words)
+            unique_ratio = (
+                len(set(normalized_words)) / len(words)
+            )
 
-            if len(unique_words) <= 2:
+            if unique_ratio < 0.5:
                 continue
 
-        if re.search(r"(.)\1{2,}", cleaned):
+        if re.search(r"(.)\1{3,}", cleaned, re.IGNORECASE):
             continue
 
-        if len(re.findall(r"[AEIOU]", cleaned.upper())) / len(cleaned) < 0.20:
-            continue
+        return cleaned
 
-        score = len(cleaned) - (index * 2)
+    return None
 
-        if index <= 3:
-            score += 10
-
-        candidates.append((score, cleaned))
-
-    print("MERCHANT CANDIDATES:", candidates)
-
-    if not candidates:
-        return None
-
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    return candidates[0][1]
-
-        
 
 # =========================================================
 # DATE DETECTION
 # =========================================================
 
-
 def find_date(text):
-    """Find and interpret receipt dates."""
-
-    if not text:
-        return None
-
-    content = text or ""
-
-    # Identify likely US receipts.
-    is_us_receipt = (
-        bool(re.search(r"\$\s*\d", content))
-        and bool(re.search(r"\b[A-Z]{2}\s+\d{5}\b", content))
-    )
-
     patterns = [
         r"\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b",
         r"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b",
@@ -596,41 +468,21 @@ def find_date(text):
         (
             r"\b\d{1,2}\s+"
             r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-            r"[a-z]*\.?,?\s+\d{4}\b"
-        ),
-        (
-            r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-            r"[a-z]*\.?\s+\d{1,2},?\s+\d{4}\b"
+            r"[a-z]*\.?\s+\d{4}\b"
         ),
     ]
 
     for pattern in patterns:
-        match = re.search(pattern, content, re.IGNORECASE)
+        match = re.search(
+            pattern,
+            text or "",
+            re.IGNORECASE,
+        )
 
         if match:
-            date_value = match.group(0).strip()
-
-            numeric_match = re.fullmatch(
-                r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})",
-                date_value
-            )
-
-            if numeric_match and is_us_receipt:
-                month, day, year = numeric_match.groups()
-
-                try:
-                    return datetime(
-                        int(year),
-                        int(month),
-                        int(day)
-                    ).date().isoformat()
-                except ValueError:
-                    continue
-
-            return date_value
+            return match.group(0)
 
     return None
-
 
 
 # =========================================================
@@ -659,216 +511,120 @@ def find_amounts(text):
     return amounts
 
 
-# =========================================================
-# TOTAL AMOUNT DETECTION
-# =========================================================
-
-
 def find_total(text):
-    if not text:
-        return None
-
-    amount_pattern = (
-        r"(?<![\d./])"
-        r"(?:₹|\$|Rs\.?|INR)?\s*"
-        r"((?:\d{1,3}(?:,\d{3})+|\d+)"
-        r"(?:\.\d{1,2})?)"
-        r"(?!\d)"
-    )
-
     lines = [
         re.sub(r"\s+", " ", line).strip()
-        for line in text.splitlines()
+        for line in (text or "").splitlines()
         if line.strip()
     ]
 
-    print("===== RECEIPT TOTAL DEBUG =====")
+    amount_pattern = (
+        r"(?<![A-Za-z])(?:₹|Rs\.?|INR)?\s*"
+        r"(\d{1,3}(?:,\d{3})+|\d+)"
+        r"(?:\.(\d{1,2}))?"
+    )
 
+    # First check specific final-payment labels
     priority_keywords = [
         r"\bgrand\s+total\b",
-        r"\btotal\s+amount\b",
         r"\bnet\s+payable\b",
         r"\bamount\s+payable\b",
-        r"\btotal\s+payable\b",
+        r"\bbalance\s+due\b",
+        r"\bamount\s+due\b",
         r"\btotal\s+due\b",
-        r"\btotal\b",
-    ]
-
-    excluded_keywords = [
-        r"\bsub\s*[- ]?total\b",
-        r"\bdiscount\b",
-        r"\btax\b",
-        r"\bchange\b",
+        r"\btotal\s+bill\b",
+        r"\btotal\s+amount\b",
     ]
 
     for keyword in priority_keywords:
         for index, line in enumerate(lines):
+            if re.search(keyword, line, re.IGNORECASE):
+                search_lines = [line] + lines[index + 1:index + 3]
 
-            # Ignore item-table headings
-            if re.search(
-                r"\b(item|price|qty|quantity)\b",
-                line,
-                re.IGNORECASE,
-            ):
-                continue
+                for search_line in search_lines:
+                    matches = list(re.finditer(
+                        amount_pattern, search_line, re.IGNORECASE
+                    ))
+                    if matches:
+                        match = matches[-1]
+                        whole = match.group(1).replace(",", "")
+                        decimal = match.group(2) or "00"
+                        return f"{whole}.{decimal.ljust(2, '0')}"
 
-            label = re.search(
-                keyword,
-                line,
-                re.IGNORECASE,
-            )
+    # Check explicit Total: or Total = labels.
+    # Ignore standalone table-column headings.
+    for index, line in enumerate(lines):
+        if re.match(r"^total\s*[:=]", line, re.IGNORECASE):
+            search_lines = [line] + lines[index + 1:index + 3]
 
-            if not label:
-                continue
-
-            if any(
-                re.search(pattern, line, re.IGNORECASE)
-                for pattern in excluded_keywords
-            ):
-                continue
-
-            print("TOTAL CANDIDATE LINE:", repr(line))
-
-            # Only search for an amount AFTER the total label
-            text_after_label = line[label.end():]
-
-            matches = list(
-                re.finditer(
-                    amount_pattern,
-                    text_after_label,
-                    re.IGNORECASE,
-                )
-            )
-
-            # If the amount is on the next line, check that line
-            if not matches and index + 1 < len(lines):
-                next_line = lines[index + 1]
-
-                matches = list(
-                    re.finditer(
-                        amount_pattern,
-                        next_line,
-                        re.IGNORECASE,
-                    )
-                )
-
+            for search_line in search_lines:
+                matches = list(re.finditer(
+                    amount_pattern, search_line, re.IGNORECASE
+                ))
                 if matches:
-                    print("CHECKING NEXT LINE:", repr(next_line))
-
-            print("MATCH COUNT:", len(matches))
-
-            for match in matches:
-                value = match.group(1)
-
-                try:
-                    numeric_value = float(
-                        value.replace(",", "")
-                    )
-
-                    if 0 < numeric_value <= 100000000:
-                        print("DETECTED FINAL TOTAL:", value)
-                        print("==============================")
-                        return value.replace(",", "")
-
-                except ValueError:
-                    continue
-
-    print("No reliable final total found.")
-    print("==============================")
+                    match = matches[-1]
+                    whole = match.group(1).replace(",", "")
+                    decimal = match.group(2) or "00"
+                    return f"{whole}.{decimal.ljust(2, '0')}"
 
     return None
-
-
 
 
 # =========================================================
 # AUTOMATIC EXPENSE CATEGORIZATION
 # =========================================================
 
-
 def categorize_expense(merchant, text):
     content = f"{merchant or ''} {text or ''}".lower()
 
-    # Normalize text
-    content = re.sub(r"[^a-z0-9\s]", " ", content)
-    content = re.sub(r"\s+", " ", content).strip()
+    shopping_pattern = (
+        r"\b("
+        r"t[\s-]?shirt|pants|trousers|jeans|socks|"
+        r"watches|watch|clothing|clothes|apparel|"
+        r"garment|footwear|shoes|dress|jacket"
+        r")\b"
+    )
+
+    if re.search(shopping_pattern, content, re.IGNORECASE):
+        return "Shopping"
 
     category_keywords = {
         "Food": [
             "restaurant", "cafe", "coffee", "pizza",
             "burger", "sushi", "food", "bakery",
-            "lunch", "dinner", "dining", "swiggy",
-            "zomato", "dominos", "kfc", "mcdonalds",
-            "foodie bites", "hotel", "dhaba"
+            "lunch", "dinner", "dining",
         ],
-
         "Groceries": [
             "grocery", "supermarket", "vegetables",
             "fruits", "milk", "provision store",
-            "rice", "wheat", "flour", "fresh mart",
-            "marketfresh", "departmental store"
         ],
-
         "Transportation": [
             "petrol", "fuel", "gas station", "taxi",
-            "uber", "ola", "bus", "train", "parking",
-            "metro", "transport", "rapido", "diesel"
+            "uber", "ola", "bus", "train", "parking", "metro",
         ],
-
         "Healthcare": [
             "pharmacy", "medical store", "hospital",
             "clinic", "medicine", "healthcare",
-            "doctor", "diagnostic", "laboratory"
         ],
-
         "Shopping": [
-            "shopping", "clothing", "amazon",
-            "fashion", "retail", "mall", "t shirt",
-            "pants", "trousers", "jeans", "shoes",
-            "footwear", "dress", "jacket", "garment",
-            "watches", "appliances", "electronics"
+            "shopping", "clothing", "amazon", "fashion",
+            "retail", "mall",
         ],
-
         "Utilities": [
             "electricity", "water bill", "internet",
             "broadband", "mobile recharge", "utility",
-            "bescom", "gas bill", "telephone bill"
         ],
-
         "Entertainment": [
             "cinema", "movie", "theatre", "netflix",
-            "concert", "entertainment", "spotify",
-            "game", "gaming", "subscription"
+            "concert", "entertainment",
         ],
-
-        "Education": [
-            "school", "college", "university",
-            "tuition", "course", "books", "stationery",
-            "education", "exam fee"
-        ],
-
-        "Personal Care": [
-            "salon", "haircut", "beauty",
-            "cosmetics", "spa", "personal care"
-        ],
-
-        "Housing": [
-            "rent", "maintenance", "apartment",
-            "house rent", "property"
-        ]
     }
-        # Match category keywords
+
     for category, keywords in category_keywords.items():
         if any(keyword in content for keyword in keywords):
-            print(f"Detected Merchant: {merchant}", flush=True)
-            print(f"Detected Category: {category}", flush=True)
             return category
 
-    print(f"Detected Merchant: {merchant}", flush=True)
-    print("Detected Category: Other", flush=True)
     return "Other"
-
-
 
 
 # =========================================================
@@ -911,7 +667,7 @@ def validate_receipt_filename(filename):
             detail="Invalid receipt path.",
         )
 
-    if not os.path.isfile(file_path) and not storage_is_enabled():
+    if not os.path.isfile(file_path):
         raise HTTPException(
             status_code=404,
             detail="Receipt image not found. Please upload it again.",
@@ -923,9 +679,7 @@ def validate_receipt_filename(filename):
 # =========================================================
 # HOME
 # =========================================================
-@app.get("/database-status")
-def check_database_status():
-    return database_status()
+
 @app.get("/")
 def home():
     return {
@@ -1009,13 +763,6 @@ async def extract_text(file: UploadFile = File(...)):
 
     try:
         extracted_text = extract_ocr_text(file_path)
-        print("===== RAW OCR TEXT =====")
-        print(extracted_text)
-        print("========================")
-
-        merchant = find_merchant(extracted_text)
-        detected_date = find_date(extracted_text)
-        expense_date = normalize_date(detected_date)
 
         return {
             "filename": original_name,
@@ -1030,208 +777,13 @@ async def extract_text(file: UploadFile = File(...)):
 
 
 # =========================================================
-# RECEIPT CURRENCY DETECTION AND CONVERSION
-# =========================================================
-
-
-
-def detect_receipt_currency(text):
-    """Detect the currency printed on a receipt."""
-
-    content = text or ""
-
-    # Indian currency markers
-    if re.search(
-        r"₹|\bINR\b|\bRs\.?\b|\bRupees?\b",
-        content,
-        re.IGNORECASE,
-    ):
-        return "INR"
-
-    # US dollar markers
-    if re.search(
-        r"\bUSD\b|US\s+DOLLARS?|\$",
-        content,
-        re.IGNORECASE,
-    ):
-        return "USD"
-
-    # Default currency when no marker is present
-    return "INR"
-print("INR test:", detect_receipt_currency("Total ₹500"))
-print("USD test:", detect_receipt_currency("Total $25"))
-print("Rs test:", detect_receipt_currency("Total Rs. 500"))
-print("Default test:", detect_receipt_currency("Total 500"))
-
-# =========================================================
-# USD TO INR EXCHANGE RATE
-# =========================================================
-
-
-def get_usd_to_inr_rate(receipt_date=None):
-    """
-    Fetch USD-to-INR exchange rate.
-
-    Checks the receipt date and up to 7 previous days.
-    Uses the latest rate if the receipt date is missing.
-    """
-
-    import json
-    import urllib.request
-    import time
-    from datetime import date, timedelta
-
-    # Maximum time allowed for the complete lookup
-    deadline = time.monotonic() + 12
-
-    providers = [
-        {
-            "name": "Currency API",
-            "urls": [],
-            "rate_path": ["usd", "inr"],
-        },
-        {
-            "name": "Frankfurter",
-            "urls": [],
-            "rate_path": ["rates", "INR"],
-        },
-    ]
-
-    if not receipt_date:
-        print("Receipt date not detected. Trying latest exchange rate.")
-        lookup_dates = [None]
-
-    else:
-        try:
-            target_date = date.fromisoformat(receipt_date)
-        except ValueError:
-            raise ValueError(
-                "Invalid receipt date. Please check the date."
-            )
-
-        lookup_dates = [
-            target_date - timedelta(days=days_back)
-            for days_back in range(8)
-        ]
-
-    for lookup_date in lookup_dates:
-
-        if lookup_date is None:
-            date_text = "latest"
-
-            providers[0]["urls"] = [
-                "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json",
-                "https://latest.currency-api.pages.dev/v1/currencies/usd.json",
-            ]
-
-            providers[1]["urls"] = [
-                "https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR"
-            ]
-
-        else:
-            date_text = lookup_date.isoformat()
-
-            providers[0]["urls"] = [
-                (
-                    "https://cdn.jsdelivr.net/npm/"
-                    f"@fawazahmed0/currency-api@{date_text}/"
-                    "v1/currencies/usd.json"
-                ),
-                (
-                    f"https://{date_text}.currency-api.pages.dev/"
-                    "v1/currencies/usd.json"
-                ),
-            ]
-
-            providers[1]["urls"] = [
-                (
-                    f"https://api.frankfurter.dev/v1/"
-                    f"{date_text}?base=USD&symbols=INR"
-                )
-            ]
-
-        for provider in providers:
-
-            for url in provider["urls"]:
-
-                remaining_time = deadline - time.monotonic()
-
-                if remaining_time <= 0:
-                    break
-
-                try:
-                    request = urllib.request.Request(
-                        url,
-                        headers={
-                            "User-Agent": "ExpenseWise/2.0",
-                            "Accept": "application/json",
-                        },
-                    )
-
-                    with urllib.request.urlopen(
-                        request,
-                        timeout=min(3, remaining_time),
-                    ) as response:
-
-                        payload = json.loads(
-                            response.read().decode("utf-8")
-                        )
-
-                    rate = payload
-
-                    for key in provider["rate_path"]:
-                        rate = rate[key]
-
-                    exchange_rate = float(rate)
-
-                    if not (0 < exchange_rate < 100000):
-                        raise ValueError("Invalid exchange rate.")
-
-                    exchange_rate_date = str(
-                        payload.get(
-                            "date",
-                            date.today().isoformat()
-                            if date_text == "latest"
-                            else date_text
-                        )
-                    )
-
-                    print(f"Exchange rate provider: {provider['name']}")
-                    print(f"USD to INR rate: {exchange_rate}")
-                    print(f"Rate date: {exchange_rate_date}")
-
-                    if not receipt_date:
-                        print(
-                            "NOTICE: Receipt date not detected. "
-                            "Latest exchange rate used."
-                        )
-
-                    return exchange_rate, exchange_rate_date
-
-                except Exception as error:
-                    print(
-                        f"{provider['name']} failed for "
-                        f"{date_text}: {error}"
-                    )
-
-            if time.monotonic() >= deadline:
-                break
-
-        if time.monotonic() >= deadline:
-            break
-
-    raise ValueError(
-        "Unable to retrieve the USD-to-INR exchange rate. "
-        "Please check your internet connection and try again."
-    )
-
-# =========================================================
 # PREVIEW RECEIPT — DOES NOT SAVE AN EXPENSE
 # =========================================================
 
-
 @app.post("/preview-receipt")
+
 async def preview_receipt(file: UploadFile = File(...)):
+    print("🔥 PREVIEW RECEIPT ENDPOINT CALLED")
     file_path = None
 
     try:
@@ -1239,13 +791,8 @@ async def preview_receipt(file: UploadFile = File(...)):
             await save_uploaded_file(file)
         )
 
-        # Extract receipt text
         extracted_text = extract_ocr_text(file_path)
-        print("===== RAW OCR TEXT =====")
-        print(extracted_text)
-        print("========================")
 
-        # Detect receipt information
         merchant = find_merchant(extracted_text)
         detected_date = find_date(extracted_text)
         expense_date = normalize_date(detected_date)
@@ -1258,7 +805,6 @@ async def preview_receipt(file: UploadFile = File(...)):
             extracted_text,
         )
 
-        # Normalize date
         if expense_date:
             try:
                 expense_date = date.fromisoformat(
@@ -1267,22 +813,8 @@ async def preview_receipt(file: UploadFile = File(...)):
             except ValueError:
                 expense_date = ""
 
-        # Initialize amount and currency information
         numeric_amount = None
-        original_amount = None
 
-        currency = detect_receipt_currency(
-            extracted_text
-        )
-
-        exchange_rate = None
-        exchange_rate_date = ""
-
-        conversion_message = (
-            "Amount treated as Indian rupees (INR)."
-        )
-
-        # Process receipt total
         if total_amount:
             try:
                 candidate = float(
@@ -1290,101 +822,24 @@ async def preview_receipt(file: UploadFile = File(...)):
                 )
 
                 if 0 < candidate <= 100000000:
+                    numeric_amount = round(candidate, 2)
 
-                    original_amount = round(
-                        candidate,
-                        2,
-                    )
-
-                    numeric_amount = original_amount
-
-                    # USD TO INR CONVERSION
-                    if currency == "USD":
-
-                        exchange_rate, exchange_rate_date = (
-                            get_usd_to_inr_rate(expense_date)
-                        )
-
-                        numeric_amount = round(
-                            original_amount * exchange_rate,
-                            2,
-                        )
-
-                        conversion_message = (
-                            f"Converted ${original_amount:,.2f} USD to "
-                            f"₹{numeric_amount:,.2f} INR using an exchange "
-                            f"rate of 1 USD = ₹{exchange_rate:,.4f}"
-                        )
-
-                        if exchange_rate_date:
-
-                            conversion_message += (
-                                f" (rate date: {exchange_rate_date})."
-                            )
-
-                        else:
-
-                            conversion_message += "."
-
-                    # INR RECEIPT
-                    else:
-
-                        conversion_message = (
-                            f"Detected amount: "
-                            f"₹{numeric_amount:,.2f} INR."
-                        )
-
-            except (ValueError, TypeError) as error:
-
+            except (ValueError, TypeError):
                 numeric_amount = None
 
-                if currency == "USD":
-
-                    raise HTTPException(
-                        status_code=503,
-                        detail=(
-                            "Could not convert USD to INR. "
-                            "Check your internet connection "
-                            "and scan again. "
-                            f"({error})"
-                        ),
-                    )
-
-        # Return receipt preview
         return {
             "message": (
                 "Receipt processed. "
                 "Review details before saving."
             ),
-
             "filename": original_name,
-
             "receipt_filename": stored_filename,
-
             "merchant": merchant or "",
-
             "date": expense_date or "",
-
             "total_amount": numeric_amount,
-
-            "original_total_amount": original_amount,
-
-            "detected_currency": currency,
-
-            "converted_currency": "INR",
-
-            "exchange_rate": exchange_rate,
-
-            "exchange_rate_date": exchange_rate_date,
-
-            "conversion_message": conversion_message,
-
             "detected_amounts": amounts,
-
             "category": category or "Other",
-
             "raw_text": extracted_text,
-
             "saved_to_database": False,
         }
 
@@ -1392,31 +847,16 @@ async def preview_receipt(file: UploadFile = File(...)):
         raise
 
     except Exception as error:
-
-        traceback.print_exc()
-
-    
-    except HTTPException:
-        raise
-
-    except Exception as exc:
-
-        traceback.print_exc()
-
         if file_path and os.path.isfile(file_path):
-
             try:
                 os.remove(file_path)
-
             except OSError:
                 pass
 
         raise HTTPException(
             status_code=500,
-            detail=f"Receipt preview failed: {str(exc)}",
+            detail=f"Receipt preview failed: {error}",
         )
-
-    
 
 
 # =========================================================
@@ -1471,716 +911,7 @@ def confirm_receipt(expense: ReceiptConfirm):
             status_code=500,
             detail=f"Unable to save receipt expense: {error}",
         )
-
-
-
-# =========================================================
-# SMART DUPLICATE RECEIPT DETECTOR
-# =========================================================
-@app.post("/check-duplicate")
-def check_duplicate_receipt(expense: ReceiptConfirm):
-
-    merchant = expense.merchant.strip().lower()
-    expense_date = expense.expense_date.isoformat()
-    amount = round(expense.amount, 2)
-
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute("""
-    SELECT id, merchant, expense_date, amount, category
-    FROM expenses
-    WHERE LOWER(TRIM(merchant)) = LOWER(TRIM(?))
-      AND expense_date = ?
-      AND ROUND(CAST(amount AS NUMERIC), 2) = ?
-""", (merchant, expense_date, amount))
-
-        matches = [dict(row) for row in cursor.fetchall()]
-
-        return {
-            "possible_duplicate": len(matches) > 0,
-            "matches": matches,
-            "message": (
-                "A possible duplicate receipt was found."
-                if matches
-                else "No duplicate receipt found."
-            )
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Duplicate checking failed: {error}"
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-
-
-
-
-
-# =========================================================
-# LEGACY PARSE RECEIPT — STILL AUTO-SAVES WHEN DETAILS EXIST
-# =========================================================
-
-@app.post("/parse-receipt")
-async def parse_receipt(file: UploadFile = File(...)):
-    file_path, original_name, stored_filename = (
-        await save_uploaded_file(file)
-    )
-
-    try:
-        extracted_text = extract_ocr_text(file_path)
-
-        merchant = find_merchant(extracted_text)
-        detected_date = find_date(extracted_text)
-        expense_date = normalize_date(detected_date)
-
-        amounts = find_amounts(extracted_text)
-        total_amount = find_total(extracted_text)
-
-        category = categorize_expense(
-            merchant,
-            extracted_text,
-        )
-
-        expense_id = None
-        saved_to_database = False
-
-        if total_amount is not None and expense_date:
-            try:
-                numeric_amount = float(
-                    total_amount.replace(",", "")
-                )
-
-                if 0 < numeric_amount <= 1000000:
-                    try:
-                        parsed_date = date.fromisoformat(
-                            expense_date
-                        )
-                    except ValueError:
-                        parsed_date = None
-
-                    if parsed_date is not None:
-                        expense_id = add_expense(
-                            merchant=merchant or "Unknown Merchant",
-
-
-                            category=category,
-                            receipt_filename=stored_filename,
-                        )
-
-                        saved_to_database = True
-
-            except (ValueError, TypeError):
-                pass
-
-        return {
-            "filename": original_name,
-            "receipt_filename": stored_filename,
-            "merchant": merchant,
-            "date": expense_date,
-            "total_amount": total_amount,
-            "detected_amounts": amounts,
-            "category": category,
-            "expense_id": expense_id,
-            "saved_to_database": saved_to_database,
-            "raw_text": extracted_text,
-        }
-
-    except HTTPException:
-        raise
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Receipt parsing failed: {error}",
-        )
-
-
-# =========================================================
-# GET ALL EXPENSES
-# =========================================================
-
-@app.get("/expenses")
-def get_expenses():
-    try:
-        expenses = get_all_expenses()
-
-        return {
-            "count": len(expenses),
-            "expenses": expenses,
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to retrieve expenses: {error}",
-        )
-
-
-# =========================================================
-# EDIT EXPENSE
-# =========================================================
-
-@app.put("/expenses/{expense_id}")
-def edit_expense(expense_id: int, expense: ExpenseCreate):
-    """Update the editable details of an existing expense."""
-
-    merchant = expense.merchant.strip()
-    category = expense.category.strip()
-
-    if not merchant:
-        raise HTTPException(
-            status_code=422,
-            detail="Merchant or description cannot be empty.",
-        )
-
-    if not category:
-        raise HTTPException(
-            status_code=422,
-            detail="Category cannot be empty.",
-        )
-
-    try:
-        amount = round(expense.amount, 2)
-
-        updated = update_expense(
-            expense_id=expense_id,
-            merchant=merchant,
-            expense_date=expense.expense_date.isoformat(),
-            amount=amount,
-            category=category,
-        )
-
-        if not updated:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Expense with ID {expense_id} was not found.",
-            )
-
-        return {
-            "message": "Expense updated successfully.",
-            "expense_id": expense_id,
-            "merchant": merchant,
-            "expense_date": expense.expense_date.isoformat(),
-            "amount": amount,
-            "category": category,
-        }
-
-    except HTTPException:
-        raise
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to update expense: {error}",
-        )
-
-
-# =========================================================
-# VIEW SAVED RECEIPT IMAGE
-# =========================================================
-
-@app.get("/expenses/{expense_id}/receipt")
-def view_saved_receipt(expense_id: int):
-    """
-    Return the receipt image associated with an expense.
-
-    The image is served only if the expense exists, the
-    database has a receipt filename, and that file exists
-    inside the uploads directory.
-    """
-
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT id, receipt_filename
-            FROM expenses
-            WHERE id = ?
-            """,
-            (expense_id,),
-        )
-
-        expense = cursor.fetchone()
-
-        if expense is None:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Expense with ID {expense_id} was not found.",
-            )
-
-        receipt_filename = expense["receipt_filename"]
-
-        if not receipt_filename:
-            raise HTTPException(
-                status_code=404,
-                detail="This expense does not have an attached receipt.",
-            )
-
-        safe_filename = validate_receipt_filename(
-            receipt_filename
-        )
-
-        extension = os.path.splitext(safe_filename)[1].lower()
-        media_type = MIME_TYPES.get(
-            extension,
-            "application/octet-stream",
-        )
-
-        if storage_is_enabled():
-            image_bytes = download_receipt_from_storage(safe_filename)
-            return Response(
-                content=image_bytes,
-                media_type=media_type,
-                headers={"Content-Disposition": f'inline; filename="{safe_filename}"'},
-            )
-
-        image_path = os.path.realpath(
-            os.path.join(UPLOAD_FOLDER, safe_filename)
-        )
-        return FileResponse(
-            path=image_path,
-            media_type=media_type,
-            filename=safe_filename,
-            content_disposition_type="inline",
-        )
-
-    except HTTPException:
-        raise
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to open saved receipt: {error}",
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-# =========================================================
-# DELETE EXPENSE AND RECEIPT IMAGE
-# =========================================================
-
-@app.delete("/expenses/{expense_id}")
-def delete_expense(expense_id: int):
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT id, receipt_filename
-            FROM expenses
-            WHERE id = ?
-            """,
-            (expense_id,),
-        )
-
-        expense = cursor.fetchone()
-
-        if expense is None:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Expense with ID {expense_id} was not found.",
-            )
-
-        receipt_filename = expense["receipt_filename"]
-
-        cursor.execute(
-            "DELETE FROM expenses WHERE id = ?",
-            (expense_id,),
-        )
-
-        connection.commit()
-
-        image_deleted = False
-
-        if receipt_filename:
-            try:
-                safe_filename = validate_receipt_filename(
-                    receipt_filename
-                )
-                if storage_is_enabled():
-                    delete_receipt_from_storage(safe_filename)
-                    image_deleted = True
-                else:
-                    image_path = os.path.join(
-                        UPLOAD_FOLDER,
-                        safe_filename,
-                    )
-
-                    if os.path.isfile(image_path):
-                        os.remove(image_path)
-                        image_deleted = True
-
-            except HTTPException as error:
-                # The database entry has already been deleted.
-                # A missing receipt file is not a deletion failure.
-                if error.status_code != 404:
-                    raise
-
-            except OSError as error:
-                raise HTTPException(
-                    status_code=500,
-                    detail=(
-                        "Expense was deleted, but receipt image "
-                        f"could not be deleted: {error}"
-                    ),
-                )
-
-        return {
-            "message": "Expense deleted successfully.",
-            "expense_id": expense_id,
-            "expense_deleted": True,
-            "receipt_image_deleted": image_deleted,
-        }
-
-    except HTTPException:
-        raise
-
-    except Exception as error:
-        if connection is not None:
-            connection.rollback()
-
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to delete expense: {error}",
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-# =========================================================
-# EXPENSE SUMMARY
-# =========================================================
-
-@app.get("/expenses/summary")
-def expenses_summary():
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT
-                COUNT(*) AS total_expenses,
-                COALESCE(SUM(amount), 0) AS total_amount
-            FROM expenses
-            """
-        )
-
-        result = cursor.fetchone()
-
-        return {
-            "total_expenses": result["total_expenses"],
-            "total_amount": round(
-                float(result["total_amount"]),
-                2,
-            ),
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to retrieve expense summary: {error}",
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-# =========================================================
-# MONTHLY EXPENSES
-# =========================================================
-
-@app.get("/expenses/monthly")
-def monthly_expenses(year: int = None, month: int = None):
-    today = date.today()
-
-    selected_year = year if year is not None else today.year
-    selected_month = month if month is not None else today.month
-
-    if not 1 <= selected_month <= 12:
-        raise HTTPException(
-            status_code=400,
-            detail="Month must be between 1 and 12.",
-        )
-
-    if not 1 <= selected_year <= 9999:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid year.",
-        )
-
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT expense_date, amount, category
-            FROM expenses
-            WHERE expense_date IS NOT NULL
-            """
-        )
-
-        expense_count = 0
-        total_amount = 0.0
-        category_totals = {}
-
-        for row in cursor.fetchall():
-            parsed_date = parse_stored_date(
-                row["expense_date"]
-            )
-
-            if parsed_date is None:
-                continue
-
-            if (
-                parsed_date.year != selected_year
-                or parsed_date.month != selected_month
-            ):
-                continue
-
-            amount = float(row["amount"] or 0)
-            category = row["category"] or "Uncategorized"
-
-            expense_count += 1
-            total_amount += amount
-
-            if category not in category_totals:
-                category_totals[category] = {
-                    "expense_count": 0,
-                    "total_amount": 0.0,
-                }
-
-            category_totals[category]["expense_count"] += 1
-            category_totals[category]["total_amount"] += amount
-
-        category_breakdown = []
-
-        for category, values in sorted(
-            category_totals.items(),
-            key=lambda item: item[1]["total_amount"],
-            reverse=True,
-        ):
-            category_breakdown.append(
-                {
-                    "category": category,
-                    "expense_count": values["expense_count"],
-                    "total_amount": round(
-                        values["total_amount"],
-                        2,
-                    ),
-                }
-            )
-
-        return {
-            "year": selected_year,
-            "month": selected_month,
-            "expense_count": expense_count,
-            "total_amount": round(total_amount, 2),
-            "category_breakdown": category_breakdown,
-        }
-
-    except HTTPException:
-        raise
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to retrieve monthly expenses: {error}",
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-# =========================================================
-# CATEGORY SUMMARY
-# =========================================================
-
-@app.get("/expenses/category-summary")
-def expense_category_summary():
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT
-                COALESCE(category, 'Uncategorized') AS category,
-                COUNT(*) AS expense_count,
-                COALESCE(SUM(amount), 0) AS total_amount
-            FROM expenses
-            GROUP BY COALESCE(category, 'Uncategorized')
-            ORDER BY total_amount DESC
-            """
-        )
-
-        rows = cursor.fetchall()
-
-        return {
-            "categories": [
-                {
-                    "category": row["category"],
-                    "expense_count": row["expense_count"],
-                    "total_amount": round(
-                        float(row["total_amount"]),
-                        2,
-                    ),
-                }
-                for row in rows
-            ]
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to retrieve category summary: {error}",
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-# =========================================================
-# MONTHLY HISTORY
-# =========================================================
-
-@app.get("/expenses/monthly-history")
-def monthly_expense_history():
-    connection = None
-
-    try:
-        connection = get_connection()
-        cursor = connection.cursor()
-
-        cursor.execute(
-            """
-            SELECT expense_date, amount
-            FROM expenses
-            WHERE expense_date IS NOT NULL
-            """
-        )
-
-        monthly_totals = {}
-
-        for row in cursor.fetchall():
-            parsed_date = parse_stored_date(
-                row["expense_date"]
-            )
-
-            if parsed_date is None:
-                continue
-
-            month_key = parsed_date.strftime("%Y-%m")
-
-            if month_key not in monthly_totals:
-                monthly_totals[month_key] = {
-                    "expense_count": 0,
-                    "total_amount": 0.0,
-                }
-
-            monthly_totals[month_key]["expense_count"] += 1
-            monthly_totals[month_key]["total_amount"] += float(
-                row["amount"] or 0
-            )
-
-        history = []
-
-        for month_key, values in sorted(
-            monthly_totals.items(),
-            reverse=True,
-        ):
-            history.append(
-                {
-                    "month": month_key,
-                    "expense_count": values["expense_count"],
-                    "total_amount": round(
-                        values["total_amount"],
-                        2,
-                    ),
-                }
-            )
-
-        return {
-            "monthly_history": history
-        }
-
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to retrieve monthly history: {error}",
-        )
-
-    finally:
-        if connection is not None:
-            connection.close()
-
-
-from datetime import datetime
-from pydantic import BaseModel, Field
-
-
-class BudgetCreate(BaseModel):
-    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
-    amount: float = Field(gt=0, le=100000000)
-
-
-@app.post("/budgets")
-def create_or_update_budget(budget: BudgetCreate):
-    return save_budget(budget.month, budget.amount)
-
-
-
-
-   
-@app.get("/budgets/{month}")
-def read_budget(month: str):
-    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
-        raise HTTPException(
-            status_code=400,
-            detail="Month must be in YYYY-MM format."
-        )
-
-    budget = get_budget(month)
-
-    if budget is None:
-        return {
-            "month": month,
-            "amount": 0
-        }
-
-    return budget
-# =========================================================
+#=======================================================
 # MONTHLY SPENDING NOTIFICATIONS
 # =========================================================
 
@@ -2193,7 +924,8 @@ def monthly_spending_notifications():
         today = date.today()
         current_month = today.strftime("%Y-%m")
 
-        connection = get_connection()
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
         cursor = connection.cursor()
 
         cursor.execute("""
@@ -2253,19 +985,14 @@ def monthly_spending_notifications():
         if connection is not None:
             connection.close()
 
-
-# =========================================================
-# MONTHLY EXPENSE PREDICTION
-# =========================================================
-
-
 @app.get("/expenses/prediction")
 def predict_monthly_expenses():
 
     connection = None
 
     try:
-        connection = get_connection()
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
         cursor = connection.cursor()
 
         cursor.execute("""
@@ -2365,6 +1092,643 @@ def predict_monthly_expenses():
         raise HTTPException(
             status_code=500,
             detail=f"Unable to predict monthly expenses: {error}"
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+    
+@app.get("/budgets/{month}")
+def read_budget(month: str):
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+        raise HTTPException(
+            status_code=400,
+            detail="Month must be in YYYY-MM format."
+        )
+
+    budget = get_budget(month)
+
+    if budget is None:
+        return {
+            "month": month,
+            "amount": 0
+        }
+
+    return budget
+
+# =========================================================
+# LEGACY PARSE RECEIPT — STILL AUTO-SAVES WHEN DETAILS EXIST
+# =========================================================
+
+@app.post("/parse-receipt")
+async def parse_receipt(file: UploadFile = File(...)):
+    file_path, original_name, stored_filename = (
+        await save_uploaded_file(file)
+    )
+
+    try:
+        extracted_text = extract_ocr_text(file_path)
+
+        merchant = find_merchant(extracted_text)
+        detected_date = find_date(extracted_text)
+        expense_date = normalize_date(detected_date)
+
+        amounts = find_amounts(extracted_text)
+        total_amount = find_total(extracted_text)
+
+        category = categorize_expense(
+            merchant,
+            extracted_text,
+        )
+
+        expense_id = None
+        saved_to_database = False
+
+        if total_amount is not None and expense_date:
+            try:
+                numeric_amount = float(
+                    total_amount.replace(",", "")
+                )
+
+                if 0 < numeric_amount <= 1000000:
+                    try:
+                        parsed_date = date.fromisoformat(
+                            expense_date
+                        )
+                    except ValueError:
+                        parsed_date = None
+
+                    if parsed_date is not None:
+                        expense_id = add_expense(
+                            merchant=merchant or "Unknown Merchant",
+                            expense_date=parsed_date.isoformat(),
+                            amount=round(numeric_amount, 2),
+                            category=category,
+                            receipt_filename=stored_filename,
+                        )
+
+                        saved_to_database = True
+
+            except (ValueError, TypeError):
+                pass
+
+        return {
+            "filename": original_name,
+            "receipt_filename": stored_filename,
+            "merchant": merchant,
+            "date": expense_date,
+            "total_amount": total_amount,
+            "detected_amounts": amounts,
+            "category": category,
+            "expense_id": expense_id,
+            "saved_to_database": saved_to_database,
+            "raw_text": extracted_text,
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Receipt parsing failed: {error}",
+        )
+
+
+# =========================================================
+# GET ALL EXPENSES
+# =========================================================
+
+@app.get("/expenses")
+def get_expenses():
+    try:
+        expenses = get_all_expenses()
+
+        return {
+            "count": len(expenses),
+            "expenses": expenses,
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to retrieve expenses: {error}",
+        )
+
+
+# =========================================================
+# VIEW SAVED RECEIPT IMAGE
+# =========================================================
+
+@app.get("/expenses/{expense_id}/receipt")
+def view_saved_receipt(expense_id: int):
+    """
+    Return the receipt image associated with an expense.
+
+    The image is served only if the expense exists, the
+    database has a receipt filename, and that file exists
+    inside the uploads directory.
+    """
+
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT id, receipt_filename
+            FROM expenses
+            WHERE id = ?
+            """,
+            (expense_id,),
+        )
+
+        expense = cursor.fetchone()
+
+        if expense is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Expense with ID {expense_id} was not found.",
+            )
+
+        receipt_filename = expense["receipt_filename"]
+
+        if not receipt_filename:
+            raise HTTPException(
+                status_code=404,
+                detail="This expense does not have an attached receipt.",
+            )
+
+        safe_filename = validate_receipt_filename(
+            receipt_filename
+        )
+
+        image_path = os.path.realpath(
+            os.path.join(UPLOAD_FOLDER, safe_filename)
+        )
+
+        extension = os.path.splitext(safe_filename)[1].lower()
+        media_type = MIME_TYPES.get(
+            extension,
+            "application/octet-stream",
+        )
+
+        return FileResponse(
+            path=image_path,
+            media_type=media_type,
+            filename=safe_filename,
+            content_disposition_type="inline",
+        )
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to open saved receipt: {error}",
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# =========================================================
+# DELETE EXPENSE AND RECEIPT IMAGE
+# =========================================================
+
+@app.delete("/expenses/{expense_id}")
+def delete_expense(expense_id: int):
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT id, receipt_filename
+            FROM expenses
+            WHERE id = ?
+            """,
+            (expense_id,),
+        )
+
+        expense = cursor.fetchone()
+
+        if expense is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Expense with ID {expense_id} was not found.",
+            )
+
+        receipt_filename = expense["receipt_filename"]
+
+        cursor.execute(
+            "DELETE FROM expenses WHERE id = ?",
+            (expense_id,),
+        )
+
+        connection.commit()
+
+        image_deleted = False
+
+        if receipt_filename:
+            try:
+                safe_filename = validate_receipt_filename(
+                    receipt_filename
+                )
+                image_path = os.path.join(
+                    UPLOAD_FOLDER,
+                    safe_filename,
+                )
+
+                if os.path.isfile(image_path):
+                    os.remove(image_path)
+                    image_deleted = True
+
+            except HTTPException as error:
+                # The database entry has already been deleted.
+                # A missing receipt file is not a deletion failure.
+                if error.status_code != 404:
+                    raise
+
+            except OSError as error:
+                raise HTTPException(
+                    status_code=500,
+                    detail=(
+                        "Expense was deleted, but receipt image "
+                        f"could not be deleted: {error}"
+                    ),
+                )
+
+        return {
+            "message": "Expense deleted successfully.",
+            "expense_id": expense_id,
+            "expense_deleted": True,
+            "receipt_image_deleted": image_deleted,
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        if connection is not None:
+            connection.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to delete expense: {error}",
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# =========================================================
+# EXPENSE SUMMARY
+# =========================================================
+
+@app.get("/expenses/summary")
+def expenses_summary():
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT
+                COUNT(*) AS total_expenses,
+                COALESCE(SUM(amount), 0) AS total_amount
+            FROM expenses
+            """
+        )
+
+        result = cursor.fetchone()
+
+        return {
+            "total_expenses": result["total_expenses"],
+            "total_amount": round(
+                float(result["total_amount"]),
+                2,
+            ),
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to retrieve expense summary: {error}",
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# =========================================================
+# MONTHLY EXPENSES
+# =========================================================
+
+@app.get("/expenses/monthly")
+def monthly_expenses(year: int = None, month: int = None):
+    today = date.today()
+
+    selected_year = year if year is not None else today.year
+    selected_month = month if month is not None else today.month
+
+    if not 1 <= selected_month <= 12:
+        raise HTTPException(
+            status_code=400,
+            detail="Month must be between 1 and 12.",
+        )
+
+    if not 1 <= selected_year <= 9999:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid year.",
+        )
+
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT expense_date, amount, category
+            FROM expenses
+            WHERE expense_date IS NOT NULL
+            """
+        )
+
+        expense_count = 0
+        total_amount = 0.0
+        category_totals = {}
+
+        for row in cursor.fetchall():
+            parsed_date = parse_stored_date(
+                row["expense_date"]
+            )
+
+            if parsed_date is None:
+                continue
+
+            if (
+                parsed_date.year != selected_year
+                or parsed_date.month != selected_month
+            ):
+                continue
+
+            amount = float(row["amount"] or 0)
+            category = row["category"] or "Uncategorized"
+
+            expense_count += 1
+            total_amount += amount
+
+            if category not in category_totals:
+                category_totals[category] = {
+                    "expense_count": 0,
+                    "total_amount": 0.0,
+                }
+
+            category_totals[category]["expense_count"] += 1
+            category_totals[category]["total_amount"] += amount
+
+        category_breakdown = []
+
+        for category, values in sorted(
+            category_totals.items(),
+            key=lambda item: item[1]["total_amount"],
+            reverse=True,
+        ):
+            category_breakdown.append(
+                {
+                    "category": category,
+                    "expense_count": values["expense_count"],
+                    "total_amount": round(
+                        values["total_amount"],
+                        2,
+                    ),
+                }
+            )
+
+        return {
+            "year": selected_year,
+            "month": selected_month,
+            "expense_count": expense_count,
+            "total_amount": round(total_amount, 2),
+            "category_breakdown": category_breakdown,
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to retrieve monthly expenses: {error}",
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# =========================================================
+# CATEGORY SUMMARY
+# =========================================================
+
+@app.get("/expenses/category-summary")
+def expense_category_summary():
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT
+                COALESCE(category, 'Uncategorized') AS category,
+                COUNT(*) AS expense_count,
+                COALESCE(SUM(amount), 0) AS total_amount
+            FROM expenses
+            GROUP BY COALESCE(category, 'Uncategorized')
+            ORDER BY total_amount DESC
+            """
+        )
+
+        rows = cursor.fetchall()
+
+        return {
+            "categories": [
+                {
+                    "category": row["category"],
+                    "expense_count": row["expense_count"],
+                    "total_amount": round(
+                        float(row["total_amount"]),
+                        2,
+                    ),
+                }
+                for row in rows
+            ]
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to retrieve category summary: {error}",
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# =========================================================
+# MONTHLY HISTORY
+# =========================================================
+
+@app.get("/expenses/monthly-history")
+def monthly_expense_history():
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute(
+            """
+            SELECT expense_date, amount
+            FROM expenses
+            WHERE expense_date IS NOT NULL
+            """
+        )
+
+        monthly_totals = {}
+
+        for row in cursor.fetchall():
+            parsed_date = parse_stored_date(
+                row["expense_date"]
+            )
+
+            if parsed_date is None:
+                continue
+
+            month_key = parsed_date.strftime("%Y-%m")
+
+            if month_key not in monthly_totals:
+                monthly_totals[month_key] = {
+                    "expense_count": 0,
+                    "total_amount": 0.0,
+                }
+
+            monthly_totals[month_key]["expense_count"] += 1
+            monthly_totals[month_key]["total_amount"] += float(
+                row["amount"] or 0
+            )
+
+        history = []
+
+        for month_key, values in sorted(
+            monthly_totals.items(),
+            reverse=True,
+        ):
+            history.append(
+                {
+                    "month": month_key,
+                    "expense_count": values["expense_count"],
+                    "total_amount": round(
+                        values["total_amount"],
+                        2,
+                    ),
+                }
+            )
+
+        return {
+            "monthly_history": history
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to retrieve monthly history: {error}",
+        )
+
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+# =========================================================
+# SMART DUPLICATE RECEIPT DETECTOR
+# =========================================================
+
+@app.post("/check-duplicate")
+def check_duplicate_receipt(expense: ReceiptConfirm):
+
+    merchant = expense.merchant.strip().lower()
+    expense_date = expense.expense_date.isoformat()
+    amount = round(expense.amount, 2)
+    filename = (expense.receipt_filename or "").strip().lower()
+
+    connection = None
+
+    try:
+        connection = sqlite3.connect(DATABASE_PATH)
+        connection.row_factory = sqlite3.Row
+        cursor = connection.cursor()
+
+        cursor.execute("""
+            SELECT id, merchant, expense_date, amount, category,
+                   receipt_filename
+            FROM expenses
+            WHERE (
+                LOWER(TRIM(merchant)) = ?
+                AND expense_date = ?
+                AND ABS(ROUND(amount, 2) - ?) <= 1.00
+            )
+            OR (
+                ? != ''
+                AND LOWER(TRIM(COALESCE(receipt_filename, ''))) = ?
+            )
+        """, (
+            merchant,
+            expense_date,
+            amount,
+            filename,
+            filename
+        ))
+
+        matches = [dict(row) for row in cursor.fetchall()]
+
+        return {
+            "possible_duplicate": len(matches) > 0,
+            "matches": matches,
+            "message": (
+                "A possible duplicate receipt was found."
+                if matches
+                else "No duplicate receipt found."
+            )
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Duplicate checking failed: {error}"
         )
 
     finally:
