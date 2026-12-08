@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-    
+
 <head>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <meta charset="UTF-8">
@@ -440,34 +440,103 @@
             }
         }
 
-        @media (max-width: 550px) {
-            .layout { display: block; }
-            .sidebar { width: 100%; padding: 18px; }
-            .brand { margin-bottom: 15px; }
-            .main-content { padding: 18px 14px; }
-            .topbar { align-items: flex-start; flex-direction: column; }
-            .summary-value { font-size: 27px; }
-            .expense-form, .preview-grid { grid-template-columns: 1fr; }
+@media (max-width: 550px) {
 
-            .form-group.full-width, .form-actions, .form-message {
-                grid-column: 1;
-            }
+    * {
+        box-sizing: border-box;
+    }
 
-            .expense-row { grid-template-columns: minmax(0, 1fr); }
-            .expense-amount { grid-column: auto; }
-            .edit-expense-button,
-            .delete-expense-button,
-            .view-receipt-button,
-            .no-receipt {
-                grid-column: auto;
-                grid-row: auto;
-                justify-self: start;
-            }
-        }
+    .layout {
+        display: block !important;
+        width: 100%;
+    }
+
+    .sidebar {
+        position: fixed !important;
+        left: 0;
+        top: 0;
+        width: 190px !important;
+        max-width: 190px !important;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        padding: 15px !important;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 1000;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        min-width: 0;
+        padding: 12px !important;
+        overflow-x: hidden;
+    }
+
+    .menu-toggle {
+        display: block !important;
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 1100;
+        padding: 8px 12px;
+        font-size: 20px;
+    }
+
+    .topbar {
+        padding-top: 45px;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .topbar-actions {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .summary-value {
+        font-size: 23px;
+    }
+
+    .expense-form,
+    .preview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-group.full-width,
+    .form-actions,
+    .form-message {
+        grid-column: 1;
+    }
+
+    .expense-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .expense-amount {
+        grid-column: auto;
+    }
+
+    .edit-expense-button,
+    .delete-expense-button,
+    .view-receipt-button,
+    .no-receipt {
+        grid-column: auto;
+        grid-row: auto;
+        justify-self: start;
+    }
+}
+
+
         [hidden] {
     display: none !important;
 }
-    
+
 
 /* Profile Button */
 .topbar-actions {
@@ -506,7 +575,7 @@
     right: 0;
     width: 260px;
     max-width: calc(100vw - 30px);
-    
+
     background: white;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
@@ -542,7 +611,7 @@
 }
 
 
-</style>
+    </style>
 <body>
 
 <div id="auth-screen" style="
@@ -618,13 +687,13 @@
         <a href="#" class="nav-item active" id="dashboard-link">Dashboard</a>
         <a href="#category-section" class="nav-item">Categories</a>
         <a href="#monthly-section" class="nav-item">Monthly History</a>
-<a href="#budget-section" class="nav-item">
-    Monthly Budget
-</a>
+        <a href="#budget-section" class="nav-item">
+            Monthly Budget
+        </a>
 
-<a href="#chart-section" class="nav-item">
-    Monthly Spending Chart
-</a>
+        <a href="#chart-section" class="nav-item">
+            Monthly Spending Chart
+        </a>
 
         <div class="nav-title">Expense Management</div>
         <a href="#add-expense-section" class="nav-item" id="add-expense-link">Add Expense</a>
@@ -633,34 +702,35 @@
     </aside>
 
     <main class="main-content">
-        
-<header class="topbar">
-    <div>
-        <h1>Dashboard</h1>
-        <p class="subtitle">An overview of your personal expenses.</p>
-    </div>
+        <button class="menu-toggle" id="menu-toggle">☰</button>
 
-    <div class="topbar-actions">
-        <button class="refresh-button" id="refresh-button">
-            Refresh Data
-        </button>
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p class="subtitle">An overview of your personal expenses.</p>
+            </div>
 
-        <div class="profile-container">
-    <button class="profile-button" id="profile-button">
-        <span class="profile-avatar">👤</span>
-        <span id="profile-name">Profile</span>
-        <span>▼</span>
-    </button>
+            <div class="topbar-actions">
+                <button class="refresh-button" id="refresh-button">
+                    Refresh Data
+                </button>
 
-    <div class="profile-dropdown" id="profile-dropdown" hidden>
-        <p id="dropdown-name"></p>
-        <p id="dropdown-email"></p>
-        <hr>
-        <button id="logout-button">Logout</button>
-    </div>
-</div>
-    </div>
-</header>
+                <div class="profile-container">
+                    <button class="profile-button" id="profile-button">
+                        <span class="profile-avatar">👤</span>
+                        <span id="profile-name">Profile</span>
+                        <span>▼</span>
+                    </button>
+
+                    <div class="profile-dropdown" id="profile-dropdown" hidden>
+                        <p id="dropdown-name"></p>
+                        <p id="dropdown-email"></p>
+                        <hr>
+                        <button id="logout-button">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </header>
 
 
         <!-- Manual expense form -->
@@ -689,24 +759,24 @@
                            max="100000000" step="0.01" required>
                 </div>
 
-                
-<div class="form-group">
-    <label for="category">Category</label>
-    <select id="category" name="category" required>
-        <option value="Uncategorized">Uncategorized</option>
-        <option value="Food">Food</option>
-        <option value="Groceries">Groceries</option>
-        <option value="Transportation">Transportation</option>
-        <option value="Healthcare">Healthcare</option>
-        <option value="Shopping">Shopping</option>
-        <option value="Utilities">Utilities</option>
-        <option value="Entertainment">Entertainment</option>
-        <option value="Education">Education</option>
-        <option value="Personal Care">Personal Care</option>
-        <option value="Housing">Housing</option>
-        <option value="Other">Other</option>
-    </select>
-</div>
+
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="Uncategorized">Uncategorized</option>
+                        <option value="Food">Food</option>
+                        <option value="Groceries">Groceries</option>
+                        <option value="Transportation">Transportation</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Education">Education</option>
+                        <option value="Personal Care">Personal Care</option>
+                        <option value="Housing">Housing</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
 
                 <div class="form-actions">
                     <button type="submit" class="primary-button" id="save-expense-button">
@@ -782,24 +852,24 @@
                                placeholder="Not Available" required>
                     </div>
 
-                    
-<div class="form-group">
-    <label for="preview-category">Category</label>
-    <select id="preview-category" required>
-        <option value="Uncategorized">Uncategorized</option>
-        <option value="Food">Food</option>
-        <option value="Groceries">Groceries</option>
-        <option value="Transportation">Transportation</option>
-        <option value="Healthcare">Healthcare</option>
-        <option value="Shopping">Shopping</option>
-        <option value="Utilities">Utilities</option>
-        <option value="Entertainment">Entertainment</option>
-        <option value="Education">Education</option>
-        <option value="Personal Care">Personal Care</option>
-        <option value="Housing">Housing</option>
-        <option value="Other">Other</option>
-    </select>
-</div>
+
+                    <div class="form-group">
+                        <label for="preview-category">Category</label>
+                        <select id="preview-category" required>
+                            <option value="Uncategorized">Uncategorized</option>
+                            <option value="Food">Food</option>
+                            <option value="Groceries">Groceries</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Education">Education</option>
+                            <option value="Personal Care">Personal Care</option>
+                            <option value="Housing">Housing</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
 
 
                     <div class="form-actions">
@@ -819,109 +889,109 @@
             </div>
         </section>
 
-<!-- Monthly Budget Planner -->
-<section class="card" id="budget-section">
+        <!-- Monthly Budget Planner -->
+        <section class="card" id="budget-section">
 
-    <div class="section-heading">
-        <h2>Monthly Budget Planner</h2>
-        <p>Set your monthly spending limit and track your expenses.</p>
-    </div>
+            <div class="section-heading">
+                <h2>Monthly Budget Planner</h2>
+                <p>Set your monthly spending limit and track your expenses.</p>
+            </div>
 
-    <form id="budget-form" class="expense-form">
+            <form id="budget-form" class="expense-form">
 
-        <div class="form-group full-width">
-            <label for="monthly-budget">
-                Monthly Budget (₹)
-            </label>
+                <div class="form-group full-width">
+                    <label for="monthly-budget">
+                        Monthly Budget (₹)
+                    </label>
 
-            <input
-                type="number"
-                id="monthly-budget"
-                min="1"
-                max="100000000"
-                step="0.01"
-                placeholder="Enter your monthly budget"
-                required
-            >
-        </div>
+                    <input
+                            type="number"
+                            id="monthly-budget"
+                            min="1"
+                            max="100000000"
+                            step="0.01"
+                            placeholder="Enter your monthly budget"
+                            required
+                    >
+                </div>
 
-        <div class="form-actions">
-            <button type="submit" class="primary-button">
-                Save Budget
-            </button>
-        </div>
+                <div class="form-actions">
+                    <button type="submit" class="primary-button">
+                        Save Budget
+                    </button>
+                </div>
 
-        <div
-            id="budget-message"
-            class="form-message"
-            role="status"
-            aria-live="polite">
-        </div>
+                <div
+                        id="budget-message"
+                        class="form-message"
+                        role="status"
+                        aria-live="polite">
+                </div>
 
-    </form>
+            </form>
 
-    <div style="margin-top:25px;">
+            <div style="margin-top:25px;">
 
-        <div class="list-item">
-            <div class="item-name">Monthly Budget</div>
-            <div class="item-amount" id="budget-total">₹0.00</div>
-        </div>
+                <div class="list-item">
+                    <div class="item-name">Monthly Budget</div>
+                    <div class="item-amount" id="budget-total">₹0.00</div>
+                </div>
 
-        <div class="list-item">
-            <div class="item-name">Spent This Month</div>
-            <div class="item-amount" id="budget-spent">₹0.00</div>
-        </div>
+                <div class="list-item">
+                    <div class="item-name">Spent This Month</div>
+                    <div class="item-amount" id="budget-spent">₹0.00</div>
+                </div>
 
-        <div class="list-item">
-            <div class="item-name">Remaining Budget</div>
-            <div class="item-amount" id="budget-remaining">₹0.00</div>
-        </div>
+                <div class="list-item">
+                    <div class="item-name">Remaining Budget</div>
+                    <div class="item-amount" id="budget-remaining">₹0.00</div>
+                </div>
 
-        <div style="margin-top:20px;">
+                <div style="margin-top:20px;">
 
-            <div style="
+                    <div style="
                 display:flex;
                 justify-content:space-between;
                 margin-bottom:8px;
                 font-size:13px;
             ">
-                <span>Budget Usage</span>
-                <strong id="budget-percentage">0%</strong>
-            </div>
+                        <span>Budget Usage</span>
+                        <strong id="budget-percentage">0%</strong>
+                    </div>
 
-            <div style="
+                    <div style="
                 height:14px;
                 background:#e2e8f0;
                 border-radius:20px;
                 overflow:hidden;
             ">
 
-                <div
-                    id="budget-progress"
-                    style="
+                        <div
+                                id="budget-progress"
+                                style="
                         height:100%;
                         width:0%;
                         background:#2563eb;
                         border-radius:20px;
                         transition:width 0.3s ease;
                     ">
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div
+                        id="budget-alert"
+                        class="form-message"
+                        role="status"
+                        aria-live="polite"
+                        style="margin-top:15px;">
                 </div>
 
             </div>
 
-        </div>
-
-        <div
-            id="budget-alert"
-            class="form-message"
-            role="status"
-            aria-live="polite"
-            style="margin-top:15px;">
-        </div>
-
-    </div>
-
-</section>
+        </section>
 
         <!-- Dashboard summary -->
         <section class="summary-grid">
@@ -955,73 +1025,73 @@
         <!-- Category and monthly history -->
 
 
-<!-- Category, Monthly Spending Chart and Monthly History -->
-<section class="content-grid">
+        <!-- Category, Monthly Spending Chart and Monthly History -->
+        <section class="content-grid">
 
-    <!-- Category Breakdown -->
-    <article class="card" id="category-section">
-        <div class="section-heading">
-            <h2>Category Breakdown</h2>
-            <p>Spending grouped by category</p>
-        </div>
-        <div id="category-list" class="message">
-            Loading category data...
-        </div>
-    </article>
-    <!-- Monthly Notifications -->
-<article class="card" id="notifications-section">
-    <div class="section-heading">
-        <h2>Monthly Notifications</h2>
-        <p>Stay updated about your monthly spending and budget</p>
-    </div>
+            <!-- Category Breakdown -->
+            <article class="card" id="category-section">
+                <div class="section-heading">
+                    <h2>Category Breakdown</h2>
+                    <p>Spending grouped by category</p>
+                </div>
+                <div id="category-list" class="message">
+                    Loading category data...
+                </div>
+            </article>
+            <!-- Monthly Notifications -->
+            <article class="card" id="notifications-section">
+                <div class="section-heading">
+                    <h2>Monthly Notifications</h2>
+                    <p>Stay updated about your monthly spending and budget</p>
+                </div>
 
-    <div id="monthly-notifications">
-        <p>Loading notifications...</p>
-    </div>
-</article>
+                <div id="monthly-notifications">
+                    <p>Loading notifications...</p>
+                </div>
+            </article>
 
-    <!-- Monthly Spending Chart -->
-    <article class="card" id="chart-section">
-        <div class="section-heading">
-            <h2>Monthly Spending Chart</h2>
-            <p>Compare your expenses across different months</p>
-        </div>
+            <!-- Monthly Spending Chart -->
+            <article class="card" id="chart-section">
+                <div class="section-heading">
+                    <h2>Monthly Spending Chart</h2>
+                    <p>Compare your expenses across different months</p>
+                </div>
 
-        <div style="position: relative; width: 100%; height: 350px;">
-            <canvas id="monthlySpendingChart"></canvas>
-        </div>
-    </article>
-<!-- Monthly Expense Prediction -->
-<article class="card" id="prediction-section">
-    <div class="section-heading">
-        <h2>Monthly Expense Prediction</h2>
-        <p>Estimated expenses for the upcoming month based on your spending history</p>
-    </div>
+                <div style="position: relative; width: 100%; height: 350px;">
+                    <canvas id="monthlySpendingChart"></canvas>
+                </div>
+            </article>
+            <!-- Monthly Expense Prediction -->
+            <article class="card" id="prediction-section">
+                <div class="section-heading">
+                    <h2>Monthly Expense Prediction</h2>
+                    <p>Estimated expenses for the upcoming month based on your spending history</p>
+                </div>
 
-    <div id="prediction-result" class="message">
-        Loading monthly prediction...
-    </div>
+                <div id="prediction-result" class="message">
+                    Loading monthly prediction...
+                </div>
 
-    <div id="prediction-chart-container"
-         style="position: relative; width: 100%; height: 300px; margin-top: 20px;"
-         hidden>
-        <canvas id="prediction-chart"></canvas>
-    </div>
-</article>
+                <div id="prediction-chart-container"
+                     style="position: relative; width: 100%; height: 300px; margin-top: 20px;"
+                     hidden>
+                    <canvas id="prediction-chart"></canvas>
+                </div>
+            </article>
 
 
-    <!-- Monthly History -->
-    <article class="card" id="monthly-section">
-        <div class="section-heading">
-            <h2>Monthly History</h2>
-            <p>Your recorded spending by month</p>
-        </div>
-        <div id="monthly-list" class="message">
-            Loading monthly data...
-        </div>
-    </article>
+            <!-- Monthly History -->
+            <article class="card" id="monthly-section">
+                <div class="section-heading">
+                    <h2>Monthly History</h2>
+                    <p>Your recorded spending by month</p>
+                </div>
+                <div id="monthly-list" class="message">
+                    Loading monthly data...
+                </div>
+            </article>
 
-</section>
+        </section>
 
         <footer class="footer">
             ExpenseWise &copy; 2026 — Expense tracking made simple.
@@ -1052,1466 +1122,1522 @@
 </div>
 
 <script>
-const API_BASE = "http://127.0.0.1:8002";
+   const API_BASE = "http://127.0.0.1:8002";
 
-const BUDGET_STORAGE_KEY = "expensewise_monthly_budget";
+    const BUDGET_STORAGE_KEY = "expensewise_monthly_budget";
 
-function getSavedBudget() {
-    const saved = localStorage.getItem(BUDGET_STORAGE_KEY);
-    const budget = Number(saved);
+    function getSavedBudget() {
+        const saved = localStorage.getItem(BUDGET_STORAGE_KEY);
+        const budget = Number(saved);
 
-    return saved !== null && Number.isFinite(budget) && budget > 0
-        ? budget
-        : 0;
-}
-
-function getCurrentMonth() {
-    const now = new Date();
-
-    return now.getFullYear() + "-" +
-        String(now.getMonth() + 1).padStart(2, "0");
-}
-
-function updateBudgetDisplay(expenses) {
-    const budget = getSavedBudget();
-    const currentMonth = getCurrentMonth();
-
-    const monthlyExpenses = expenses.filter(expense => {
-        const expenseDate =
-            expense.expense_date || expense.date || "";
-
-        return expenseDate.startsWith(currentMonth);
-    });
-
-    const spent = monthlyExpenses.reduce((total, expense) => {
-        const amount = Number(expense.amount);
-
-        return total + (
-            Number.isFinite(amount) && amount > 0
-                ? amount
-                : 0
-        );
-    }, 0);
-
-    const remaining = budget - spent;
-
-    const percentage = budget > 0
-        ? (spent / budget) * 100
-        : 0;
-
-    document.getElementById("budget-total").textContent =
-        formatAmount(budget);
-
-    document.getElementById("budget-spent").textContent =
-        formatAmount(spent);
-
-    document.getElementById("budget-remaining").textContent =
-        formatAmount(remaining);
-
-    document.getElementById("budget-percentage").textContent =
-        Math.round(percentage) + "%";
-
-    const progress = document.getElementById("budget-progress");
-
-    progress.style.width =
-        Math.min(percentage, 100) + "%";
-
-    progress.style.background =
-        percentage > 100 ? "#dc2626" :
-        percentage >= 80 ? "#f59e0b" :
-        "#2563eb";
-
-    const alert = document.getElementById("budget-alert");
-
-    if (budget === 0) {
-        alert.textContent =
-            "Set your monthly budget to start tracking.";
-        alert.className = "form-message";
-    } else if (spent > budget) {
-        alert.textContent =
-            "Budget exceeded by " + formatAmount(spent - budget) + ".";
-        alert.className = "form-message error";
-    } else if (percentage >= 80) {
-        alert.textContent =
-            "Warning: You have used " +
-            Math.round(percentage) +
-            "% of your monthly budget.";
-        alert.className = "form-message error";
-    } else {
-        alert.textContent =
-            "You are within your monthly budget.";
-        alert.className = "form-message success";
+        return saved !== null && Number.isFinite(budget) && budget > 0
+            ? budget
+            : 0;
     }
-}
 
-document.getElementById("budget-form").addEventListener(
-    "submit",
-    function(event) {
-        event.preventDefault();
+    function getCurrentMonth() {
+        const now = new Date();
 
-        const input = document.getElementById("monthly-budget");
-        const budget = Number(input.value);
+        return now.getFullYear() + "-" +
+            String(now.getMonth() + 1).padStart(2, "0");
+    }
 
-        if (!Number.isFinite(budget) || budget <= 0) {
+    function updateBudgetDisplay(expenses) {
+        const budget = getSavedBudget();
+        const currentMonth = getCurrentMonth();
+
+        const monthlyExpenses = expenses.filter(expense => {
+            const expenseDate =
+                expense.expense_date || expense.date || "";
+
+            return expenseDate.startsWith(currentMonth);
+        });
+
+        const spent = monthlyExpenses.reduce((total, expense) => {
+            const amount = Number(expense.amount);
+
+            return total + (
+                Number.isFinite(amount) && amount > 0
+                    ? amount
+                    : 0
+            );
+        }, 0);
+
+        const remaining = budget - spent;
+
+        const percentage = budget > 0
+            ? (spent / budget) * 100
+            : 0;
+
+        document.getElementById("budget-total").textContent =
+            formatAmount(budget);
+
+        document.getElementById("budget-spent").textContent =
+            formatAmount(spent);
+
+        document.getElementById("budget-remaining").textContent =
+            formatAmount(remaining);
+
+        document.getElementById("budget-percentage").textContent =
+            Math.round(percentage) + "%";
+
+        const progress = document.getElementById("budget-progress");
+
+        progress.style.width =
+            Math.min(percentage, 100) + "%";
+
+        progress.style.background =
+            percentage > 100 ? "#dc2626" :
+            percentage >= 80 ? "#f59e0b" :
+            "#2563eb";
+
+        const alert = document.getElementById("budget-alert");
+
+        if (budget === 0) {
+            alert.textContent =
+                "Set your monthly budget to start tracking.";
+            alert.className = "form-message";
+        } else if (spent > budget) {
+            alert.textContent =
+                "Budget exceeded by " + formatAmount(spent - budget) + ".";
+            alert.className = "form-message error";
+        } else if (percentage >= 80) {
+            alert.textContent =
+                "Warning: You have used " +
+                Math.round(percentage) +
+                "% of your monthly budget.";
+            alert.className = "form-message error";
+        } else {
+            alert.textContent =
+                "You are within your monthly budget.";
+            alert.className = "form-message success";
+        }
+    }
+
+    document.getElementById("budget-form").addEventListener(
+        "submit",
+        function(event) {
+            event.preventDefault();
+
+            const input = document.getElementById("monthly-budget");
+            const budget = Number(input.value);
+
+            if (!Number.isFinite(budget) || budget <= 0) {
+                document.getElementById("budget-message").textContent =
+                    "Enter a valid monthly budget.";
+                return;
+            }
+
+            localStorage.setItem(
+                BUDGET_STORAGE_KEY,
+                budget.toString()
+            );
+
             document.getElementById("budget-message").textContent =
-                "Enter a valid monthly budget.";
-            return;
+                "Monthly budget saved successfully!";
+
+            updateBudgetDisplay(window.expensewiseExpenses || []);
+        }
+    );
+
+    document.getElementById("monthly-budget").value =
+        getSavedBudget() || "";
+
+        let scannedReceiptFilename = null;
+        let editingExpenseId = null;
+        let selectedReceiptObjectUrl = null;
+        let selectedReceiptFile = null;
+        let savedReceiptObjectUrl = null;
+
+        const amountFormatter = new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        function formatAmount(amount) {
+            const number = Number(amount);
+            return Number.isFinite(number)
+                ? amountFormatter.format(number)
+                : amountFormatter.format(0);
         }
 
-        localStorage.setItem(
-            BUDGET_STORAGE_KEY,
-            budget.toString()
-        );
+        async function fetchJSON(endpoint, options = {}) {
+            const response = await fetch(API_BASE + endpoint, options);
+            const result = await response.json().catch(() => ({}));
 
-        document.getElementById("budget-message").textContent =
-            "Monthly budget saved successfully!";
+            if (!response.ok) {
+                const detail = result.detail;
+                const message = Array.isArray(detail)
+                    ? detail.map(item => item.msg || JSON.stringify(item)).join(", ")
+                    : detail;
 
-        updateBudgetDisplay(window.expensewiseExpenses || []);
-    }
-);
-
-document.getElementById("monthly-budget").value =
-    getSavedBudget() || "";
-
-    let scannedReceiptFilename = null;
-    let editingExpenseId = null;
-    let selectedReceiptObjectUrl = null;
-    let savedReceiptObjectUrl = null;
-
-    const amountFormatter = new Intl.NumberFormat("en-IN", {
-        style: "currency",
-        currency: "INR",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
-
-    function formatAmount(amount) {
-        const number = Number(amount);
-        return Number.isFinite(number)
-            ? amountFormatter.format(number)
-            : amountFormatter.format(0);
-    }
-
-    async function fetchJSON(endpoint, options = {}) {
-        const response = await fetch(API_BASE + endpoint, options);
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            const detail = result.detail;
-            const message = Array.isArray(detail)
-                ? detail.map(item => item.msg || JSON.stringify(item)).join(", ")
-                : detail;
-
-            throw new Error(message || endpoint + " returned HTTP " + response.status);
-        }
-
-        return result;
-    }
-
-    function showError(elementId, message) {
-        const element = document.getElementById(elementId);
-        element.textContent = message;
-        element.className = "message error";
-    }
-
-    async function loadSummary() {
-        const amountElement = document.getElementById("total-amount");
-        const countElement = document.getElementById("total-count");
-
-        try {
-            const data = await fetchJSON("/expenses/summary");
-            amountElement.textContent = formatAmount(data.total_amount);
-            countElement.textContent =
-                Number(data.total_expenses ?? 0).toLocaleString("en-IN");
-        } catch (error) {
-            console.error("Summary loading failed:", error);
-            amountElement.textContent = "Unavailable";
-            countElement.textContent = "Unavailable";
-        }
-    }
-
-    async function loadCategories() {
-        const container = document.getElementById("category-list");
-        container.textContent = "Loading category data...";
-        container.className = "message";
-
-        try {
-            const data = await fetchJSON("/expenses/category-summary");
-            const categories = data.categories;
-
-            if (!Array.isArray(categories) || categories.length === 0) {
-                container.textContent = "No category expenses found yet.";
-                return;
+                throw new Error(message || endpoint + " returned HTTP " + response.status);
             }
 
-            container.replaceChildren();
-            container.className = "";
-
-            categories.forEach(category => {
-                const row = document.createElement("div");
-                row.className = "list-item";
-
-                const details = document.createElement("div");
-
-                const name = document.createElement("div");
-                name.className = "item-name";
-                name.textContent = category.category || "Uncategorized";
-
-                const count = document.createElement("div");
-                count.className = "item-count";
-                count.textContent =
-                    Number(category.expense_count ?? 0) + " transactions";
-
-                const amount = document.createElement("div");
-                amount.className = "item-amount";
-                amount.textContent = formatAmount(category.total_amount);
-
-                details.append(name, count);
-                row.append(details, amount);
-                container.appendChild(row);
-            });
-        } catch (error) {
-            console.error("Category loading failed:", error);
-            showError(
-                "category-list",
-                "Could not load categories. Check the backend and CORS settings."
-            );
+            return result;
         }
-    }
 
-    async function loadMonthlyHistory() {
-        const container = document.getElementById("monthly-list");
-        container.textContent = "Loading monthly data...";
-        container.className = "message";
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = "message error";
+        }
 
-        try {
-            const data = await fetchJSON("/expenses/monthly-history");
-            const history = data.monthly_history;
+        async function loadSummary() {
+            const amountElement = document.getElementById("total-amount");
+            const countElement = document.getElementById("total-count");
 
-            if (!Array.isArray(history) || history.length === 0) {
-                container.textContent = "No monthly history found yet.";
-                return;
+            try {
+                const data = await fetchJSON("/expenses/summary");
+                amountElement.textContent = formatAmount(data.total_amount);
+                countElement.textContent =
+                    Number(data.total_expenses ?? 0).toLocaleString("en-IN");
+            } catch (error) {
+                console.error("Summary loading failed:", error);
+                amountElement.textContent = "Unavailable";
+                countElement.textContent = "Unavailable";
             }
-
-            container.replaceChildren();
-            container.className = "";
-
-            history.forEach(item => {
-                const row = document.createElement("div");
-                row.className = "list-item";
-
-                const details = document.createElement("div");
-
-                const month = document.createElement("div");
-                month.className = "item-name";
-                month.textContent = item.month || "Unknown month";
-
-                const count = document.createElement("div");
-                count.className = "item-count";
-                count.textContent =
-                    Number(item.expense_count ?? 0) + " transactions";
-
-                const amount = document.createElement("div");
-                amount.className = "item-amount";
-                amount.textContent = formatAmount(item.total_amount);
-
-                details.append(month, count);
-                row.append(details, amount);
-                container.appendChild(row);
-            });
-        } catch (error) {
-            console.error("Monthly history loading failed:", error);
-            showError(
-                "monthly-list",
-                "Could not load monthly history. Check the backend and CORS settings."
-            );
         }
-    }
 
-// =========================================================
-// MONTHLY EXPENSE PREDICTION
-// =========================================================
-
-
-let predictionChart = null;
-
-async function loadMonthlyPrediction() {
-    const container = document.getElementById("prediction-result");
-    const chartContainer = document.getElementById("prediction-chart-container");
-
-    if (!container) return;
-
-    container.textContent = "Loading monthly prediction...";
-    container.className = "message";
-
-    if (chartContainer) {
-        chartContainer.hidden = true;
-    }
-
-    try {
-        const data = await fetchJSON("/expenses/prediction");
-
-        container.replaceChildren();
-
-        if (!data.prediction_available) {
-            container.textContent = data.message ||
-                "At least three months of expense history are required for prediction.";
-
+        async function loadCategories() {
+            const container = document.getElementById("category-list");
+            container.textContent = "Loading category data...";
             container.className = "message";
+
+            try {
+                const data = await fetchJSON("/expenses/category-summary");
+                const categories = data.categories;
+
+                if (!Array.isArray(categories) || categories.length === 0) {
+                    container.textContent = "No category expenses found yet.";
+                    return;
+                }
+
+                container.replaceChildren();
+                container.className = "";
+
+                categories.forEach(category => {
+                    const row = document.createElement("div");
+                    row.className = "list-item";
+
+                    const details = document.createElement("div");
+
+                    const name = document.createElement("div");
+                    name.className = "item-name";
+                    name.textContent = category.category || "Uncategorized";
+
+                    const count = document.createElement("div");
+                    count.className = "item-count";
+                    count.textContent =
+                        Number(category.expense_count ?? 0) + " transactions";
+
+                    const amount = document.createElement("div");
+                    amount.className = "item-amount";
+                    amount.textContent = formatAmount(category.total_amount);
+
+                    details.append(name, count);
+                    row.append(details, amount);
+                    container.appendChild(row);
+                });
+            } catch (error) {
+                console.error("Category loading failed:", error);
+                showError(
+                    "category-list",
+                    "Could not load categories. Check the backend and CORS settings."
+                );
+            }
+        }
+
+        async function loadMonthlyHistory() {
+            const container = document.getElementById("monthly-list");
+            container.textContent = "Loading monthly data...";
+            container.className = "message";
+
+            try {
+                const data = await fetchJSON("/expenses/monthly-history");
+                const history = data.monthly_history;
+
+                if (!Array.isArray(history) || history.length === 0) {
+                    container.textContent = "No monthly history found yet.";
+                    return;
+                }
+
+                container.replaceChildren();
+                container.className = "";
+
+                history.forEach(item => {
+                    const row = document.createElement("div");
+                    row.className = "list-item";
+
+                    const details = document.createElement("div");
+
+                    const month = document.createElement("div");
+                    month.className = "item-name";
+                    month.textContent = item.month || "Unknown month";
+
+                    const count = document.createElement("div");
+                    count.className = "item-count";
+                    count.textContent =
+                        Number(item.expense_count ?? 0) + " transactions";
+
+                    const amount = document.createElement("div");
+                    amount.className = "item-amount";
+                    amount.textContent = formatAmount(item.total_amount);
+
+                    details.append(month, count);
+                    row.append(details, amount);
+                    container.appendChild(row);
+                });
+            } catch (error) {
+                console.error("Monthly history loading failed:", error);
+                showError(
+                    "monthly-list",
+                    "Could not load monthly history. Check the backend and CORS settings."
+                );
+            }
+        }
+
+    // =========================================================
+    // MONTHLY EXPENSE PREDICTION
+    // =========================================================
+
+
+    let predictionChart = null;
+
+    async function loadMonthlyPrediction() {
+        const container = document.getElementById("prediction-result");
+        const chartContainer = document.getElementById("prediction-chart-container");
+
+        if (!container) return;
+
+        container.textContent = "Loading monthly prediction...";
+        container.className = "message";
+
+        if (chartContainer) {
+            chartContainer.hidden = true;
+        }
+
+        try {
+            const data = await fetchJSON("/expenses/prediction");
+
+            container.replaceChildren();
+
+            if (!data.prediction_available) {
+                container.textContent = data.message ||
+                    "At least three months of expense history are required for prediction.";
+
+                container.className = "message";
+
+                if (predictionChart) {
+                    predictionChart.destroy();
+                    predictionChart = null;
+                }
+
+                return;
+            }
+
+            const heading = document.createElement("h3");
+            heading.textContent = "Predicted Expenses";
+
+            const amount = document.createElement("div");
+            amount.className = "item-amount";
+            amount.textContent = formatAmount(data.predicted_amount);
+
+            const month = document.createElement("p");
+            month.textContent = "Forecast month: " + data.forecast_month;
+
+            const method = document.createElement("p");
+            method.textContent = "Prediction method: " + data.method;
+
+            const history = document.createElement("p");
+            history.textContent =
+                "Months analysed: " + data.months_analysed;
+
+            container.append(heading, amount, month, method, history);
+            container.className = "message";
+
+            // Display historical and predicted expenses.
+            const historical = data.historical_monthly_totals || [];
+
+            const labels = historical.map(item => item.month);
+            const amounts = historical.map(item => Number(item.total_amount));
+
+            labels.push(data.forecast_month);
+            amounts.push(Number(data.predicted_amount));
+
+            const canvas = document.getElementById("prediction-chart");
+
+            if (!canvas || typeof Chart === "undefined") {
+                console.error("Prediction chart canvas or Chart.js is unavailable.");
+                return;
+            }
 
             if (predictionChart) {
                 predictionChart.destroy();
-                predictionChart = null;
             }
 
-            return;
-        }
+            predictionChart = new Chart(canvas, {
+                type: "bar",
 
-        const heading = document.createElement("h3");
-        heading.textContent = "Predicted Expenses";
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: "Monthly Expenses (₹)",
+                        data: amounts,
+                        borderWidth: 1
+                    }]
+                },
 
-        const amount = document.createElement("div");
-        amount.className = "item-amount";
-        amount.textContent = formatAmount(data.predicted_amount);
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
 
-        const month = document.createElement("p");
-        month.textContent = "Forecast month: " + data.forecast_month;
-
-        const method = document.createElement("p");
-        method.textContent = "Prediction method: " + data.method;
-
-        const history = document.createElement("p");
-        history.textContent =
-            "Months analysed: " + data.months_analysed;
-
-        container.append(heading, amount, month, method, history);
-        container.className = "message";
-
-        // Display historical and predicted expenses.
-        const historical = data.historical_monthly_totals || [];
-
-        const labels = historical.map(item => item.month);
-        const amounts = historical.map(item => Number(item.total_amount));
-
-        labels.push(data.forecast_month);
-        amounts.push(Number(data.predicted_amount));
-
-        const canvas = document.getElementById("prediction-chart");
-
-        if (!canvas || typeof Chart === "undefined") {
-            console.error("Prediction chart canvas or Chart.js is unavailable.");
-            return;
-        }
-
-        if (predictionChart) {
-            predictionChart.destroy();
-        }
-
-        predictionChart = new Chart(canvas, {
-            type: "bar",
-
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: "Monthly Expenses (₹)",
-                    data: amounts,
-                    borderWidth: 1
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return "₹" + value.toLocaleString("en-IN");
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return "₹" + value.toLocaleString("en-IN");
+                                }
                             }
                         }
                     }
                 }
-            }
-        });
+            });
 
-        chartContainer.hidden = false;
+            chartContainer.hidden = false;
 
-    } catch (error) {
-        console.error("Prediction loading failed:", error);
+        } catch (error) {
+            console.error("Prediction loading failed:", error);
 
-        showError(
-            "prediction-result",
-            "Could not load monthly prediction: " + error.message
-        );
-    }
-}
-// =========================================================
-// LOAD MONTHLY NOTIFICATIONS
-// =========================================================
-
-async function loadMonthlyNotifications() {
-    const container = document.getElementById("monthly-notifications");
-
-    if (!container) return;
-
-    container.textContent = "Loading notifications...";
-    container.className = "message";
-
-    try {
-        const data = await fetchJSON("/notifications/monthly");
-
-        container.replaceChildren();
-
-        if (!data.notifications || data.notifications.length === 0) {
-            container.textContent =
-                "No new notifications. Your spending is within the alert thresholds.";
-
-            return;
+            showError(
+                "prediction-result",
+                "Could not load monthly prediction: " + error.message
+            );
         }
-
-        data.notifications.forEach(notification => {
-            const item = document.createElement("div");
-            item.className = "notification-item";
-
-            const heading = document.createElement("h3");
-            heading.textContent = notification.title;
-
-            const message = document.createElement("p");
-            message.textContent = notification.message;
-
-            item.append(heading, message);
-            container.appendChild(item);
-        });
-
-    } catch (error) {
-        console.error("Notification loading failed:", error);
-
-        container.textContent =
-            "Could not load notifications: " + error.message;
     }
-}
+    // =========================================================
+    // LOAD MONTHLY NOTIFICATIONS
+    // =========================================================
 
-    // Load saved expenses and show a View Receipt button where applicable.
-    async function loadExpenses() {
-        const container = document.getElementById("expenses-list");
-        container.textContent = "Loading saved expenses...";
+    async function loadMonthlyNotifications() {
+        const container = document.getElementById("monthly-notifications");
+
+        if (!container) return;
+
+        container.textContent = "Loading notifications...";
         container.className = "message";
 
         try {
-            const data = await fetchJSON("/expenses");
+            const data = await fetchJSON("/notifications/monthly");
 
-            // Support either {"expenses": [...]} or a direct array response.
-            const expenses = Array.isArray(data)
-                ? data
-                : data.expenses;
+            container.replaceChildren();
 
-            if (!Array.isArray(expenses)) {
-                throw new Error(
-                    "The GET /expenses response did not contain an expenses array. " +
-                    "Check the response in http://127.0.0.1:8000/docs."
-                );
-            }
+            if (!data.notifications || data.notifications.length === 0) {
+                container.textContent =
+                    "No new notifications. Your spending is within the alert thresholds.";
 
-            window.expensewiseExpenses = expenses;
-            updateBudgetDisplay(expenses);
-
-            if (expenses.length === 0) {
-                container.textContent = "No expenses saved yet.";
                 return;
             }
 
-            container.replaceChildren();
-            container.className = "expense-list";
+            data.notifications.forEach(notification => {
+                const item = document.createElement("div");
+                item.className = "notification-item";
 
-            expenses.forEach(expense => {
-                const row = document.createElement("div");
-                row.className = "expense-row";
+                const heading = document.createElement("h3");
+                heading.textContent = notification.title;
 
-                const details = document.createElement("div");
-                details.className = "expense-details";
+                const message = document.createElement("p");
+                message.textContent = notification.message;
 
-                const merchant = document.createElement("div");
-                merchant.className = "item-name";
-                merchant.textContent =
-                    expense.merchant || expense.description || "Expense";
+                item.append(heading, message);
+                container.appendChild(item);
+            });
 
-                const meta = document.createElement("div");
-                meta.className = "expense-meta";
+        } catch (error) {
+            console.error("Notification loading failed:", error);
 
-                const date = expense.expense_date || expense.date || "Date unavailable";
-                const category = expense.category || "Uncategorized";
-                meta.textContent = date + " · " + category;
+            container.textContent =
+                "Could not load notifications: " + error.message;
+        }
+    }
 
-                details.append(merchant, meta);
+        // Load saved expenses and show a View Receipt button where applicable.
+        async function loadExpenses() {
+            const container = document.getElementById("expenses-list");
+            container.textContent = "Loading saved expenses...";
+            container.className = "message";
 
-                const amount = document.createElement("div");
-                amount.className = "expense-amount";
-                amount.textContent = formatAmount(expense.amount);
+            try {
+                const data = await fetchJSON("/expenses");
 
-                row.append(details, amount);
+                // Support either {"expenses": [...]} or a direct array response.
+                const expenses = Array.isArray(data)
+                    ? data
+                    : data.expenses;
 
-                const editButton = document.createElement("button");
-                editButton.type = "button";
-                editButton.className = "edit-expense-button";
-                editButton.textContent = "Edit";
-                editButton.addEventListener("click", () => beginEditExpense(expense));
-                row.appendChild(editButton);
-
-                const deleteButton = document.createElement("button");
-                deleteButton.type = "button";
-                deleteButton.className = "delete-expense-button";
-                deleteButton.textContent = "Delete";
-                deleteButton.setAttribute(
-                    "aria-label",
-                    "Delete expense for " + (expense.merchant || expense.description || "expense")
-                );
-                deleteButton.addEventListener("click", () => deleteExpense(expense, deleteButton));
-                row.appendChild(deleteButton);
-
-                if (expense.receipt_filename) {
-                    const receiptButton = document.createElement("button");
-                    receiptButton.type = "button";
-                    receiptButton.className = "view-receipt-button";
-                    receiptButton.textContent = "View Receipt";
-                    receiptButton.setAttribute(
-                        "aria-label",
-                        "View receipt for " + (expense.merchant || "expense")
+                if (!Array.isArray(expenses)) {
+                    throw new Error(
+                        "The GET /expenses response did not contain an expenses array. " +
+                        "Check the response in http://127.0.0.1:8000/docs."
                     );
-
-                    receiptButton.addEventListener("click", () => {
-                        openSavedReceipt(expense.id, receiptButton);
-                    });
-
-                    row.appendChild(receiptButton);
-                } else {
-                    const noReceipt = document.createElement("span");
-                    noReceipt.className = "no-receipt";
-                    noReceipt.textContent = "No receipt attached";
-                    row.appendChild(noReceipt);
                 }
 
-                container.appendChild(row);
-            });
-        } catch (error) {
-            console.error("Saved expenses loading failed:", error);
-            container.className = "message error";
-            container.textContent =
-                "Could not load saved expenses: " + error.message;
+                window.expensewiseExpenses = expenses;
+                updateBudgetDisplay(expenses);
+
+                if (expenses.length === 0) {
+                    container.textContent = "No expenses saved yet.";
+                    return;
+                }
+
+                container.replaceChildren();
+                container.className = "expense-list";
+
+                expenses.forEach(expense => {
+                    const row = document.createElement("div");
+                    row.className = "expense-row";
+
+                    const details = document.createElement("div");
+                    details.className = "expense-details";
+
+                    const merchant = document.createElement("div");
+                    merchant.className = "item-name";
+                    merchant.textContent =
+                        expense.merchant || expense.description || "Expense";
+
+                    const meta = document.createElement("div");
+                    meta.className = "expense-meta";
+
+                    const date = expense.expense_date || expense.date || "Date unavailable";
+                    const category = expense.category || "Uncategorized";
+                    meta.textContent = date + " · " + category;
+
+                    details.append(merchant, meta);
+
+                    const amount = document.createElement("div");
+                    amount.className = "expense-amount";
+                    amount.textContent = formatAmount(expense.amount);
+
+                    row.append(details, amount);
+
+                    const editButton = document.createElement("button");
+                    editButton.type = "button";
+                    editButton.className = "edit-expense-button";
+                    editButton.textContent = "Edit";
+                    editButton.addEventListener("click", () => beginEditExpense(expense));
+                    row.appendChild(editButton);
+
+                    const deleteButton = document.createElement("button");
+                    deleteButton.type = "button";
+                    deleteButton.className = "delete-expense-button";
+                    deleteButton.textContent = "Delete";
+                    deleteButton.setAttribute(
+                        "aria-label",
+                        "Delete expense for " + (expense.merchant || expense.description || "expense")
+                    );
+                    deleteButton.addEventListener("click", () => deleteExpense(expense, deleteButton));
+                    row.appendChild(deleteButton);
+
+                    if (expense.receipt_filename) {
+                        const receiptButton = document.createElement("button");
+                        receiptButton.type = "button";
+                        receiptButton.className = "view-receipt-button";
+                        receiptButton.textContent = "View Receipt";
+                        receiptButton.setAttribute(
+                            "aria-label",
+                            "View receipt for " + (expense.merchant || "expense")
+                        );
+
+                        receiptButton.addEventListener("click", () => {
+                            openSavedReceipt(expense.id, receiptButton);
+                        });
+
+                        row.appendChild(receiptButton);
+                    } else {
+                        const noReceipt = document.createElement("span");
+                        noReceipt.className = "no-receipt";
+                        noReceipt.textContent = "No receipt attached";
+                        row.appendChild(noReceipt);
+                    }
+
+                    container.appendChild(row);
+                });
+            } catch (error) {
+                console.error("Saved expenses loading failed:", error);
+                container.className = "message error";
+                container.textContent =
+                    "Could not load saved expenses: " + error.message;
+            }
         }
-    }
 
-    async function deleteExpense(expense, button) {
-        const expenseId = expense && expense.id;
+        async function deleteExpense(expense, button) {
+            const expenseId = expense && expense.id;
 
-        if (expenseId === undefined || expenseId === null || expenseId === "") {
-            alert("This expense has no valid ID and cannot be deleted.");
-            return;
-        }
-
-        const merchant = expense.merchant || expense.description || "this expense";
-        const confirmed = window.confirm(
-            `Delete "${merchant}" (${formatAmount(expense.amount)})?\n\nThis action cannot be undone.`
-        );
-
-        if (!confirmed) return;
-
-        const originalText = button.textContent;
-        button.disabled = true;
-        button.textContent = "Deleting...";
-
-        try {
-            const result = await fetchJSON("/expenses/" + encodeURIComponent(expenseId), {
-                method: "DELETE"
-            });
-
-            if (!result.expense_deleted) {
-                throw new Error(result.message || "The expense was not deleted.");
+            if (expenseId === undefined || expenseId === null || expenseId === "") {
+                alert("This expense has no valid ID and cannot be deleted.");
+                return;
             }
 
-            if (editingExpenseId !== null && String(editingExpenseId) === String(expenseId)) {
-                document.getElementById("expense-form").reset();
-                resetEditMode();
-                setTodayAsDefault();
-                setFormMessage("The expense being edited was deleted.", "success");
-            }
+            const merchant = expense.merchant || expense.description || "this expense";
+            const confirmed = window.confirm(
+                `Delete "${merchant}" (${formatAmount(expense.amount)})?\n\nThis action cannot be undone.`
+            );
 
-            await loadDashboard();
-        } catch (error) {
-            console.error("Deleting expense failed:", error);
-            alert("Could not delete the expense: " + error.message);
-            button.disabled = false;
-            button.textContent = originalText;
-        }
-    }
+            if (!confirmed) return;
 
-    async function openSavedReceipt(expenseId, button) {
-        if (expenseId === undefined || expenseId === null || expenseId === "") {
-            alert("This expense has no valid ID.");
-            return;
-        }
-
-        const modal = document.getElementById("receipt-modal");
-        const image = document.getElementById("saved-receipt-image");
-        const message = document.getElementById("receipt-modal-message");
-        const newTabLink = document.getElementById("open-receipt-new-tab");
-
-        if (savedReceiptObjectUrl) {
-            URL.revokeObjectURL(savedReceiptObjectUrl);
-            savedReceiptObjectUrl = null;
-        }
-
-        image.hidden = true;
-        image.removeAttribute("src");
-        message.textContent = "Loading receipt...";
-        newTabLink.href = "#";
-        modal.hidden = false;
-
-        if (button) {
+            const originalText = button.textContent;
             button.disabled = true;
-            button.textContent = "Opening...";
+            button.textContent = "Deleting...";
+
+            try {
+                const result = await fetchJSON("/expenses/" + encodeURIComponent(expenseId), {
+                    method: "DELETE"
+                });
+
+                if (!result.expense_deleted) {
+                    throw new Error(result.message || "The expense was not deleted.");
+                }
+
+                if (editingExpenseId !== null && String(editingExpenseId) === String(expenseId)) {
+                    document.getElementById("expense-form").reset();
+                    resetEditMode();
+                    setTodayAsDefault();
+                    setFormMessage("The expense being edited was deleted.", "success");
+                }
+
+                await loadDashboard();
+            } catch (error) {
+                console.error("Deleting expense failed:", error);
+                alert("Could not delete the expense: " + error.message);
+                button.disabled = false;
+                button.textContent = originalText;
+            }
         }
+
+        async function openSavedReceipt(expenseId, button) {
+            if (expenseId === undefined || expenseId === null || expenseId === "") {
+                alert("This expense has no valid ID.");
+                return;
+            }
+
+            const modal = document.getElementById("receipt-modal");
+            const image = document.getElementById("saved-receipt-image");
+            const message = document.getElementById("receipt-modal-message");
+            const newTabLink = document.getElementById("open-receipt-new-tab");
+
+            if (savedReceiptObjectUrl) {
+                URL.revokeObjectURL(savedReceiptObjectUrl);
+                savedReceiptObjectUrl = null;
+            }
+
+            image.hidden = true;
+            image.removeAttribute("src");
+            message.textContent = "Loading receipt...";
+            newTabLink.href = "#";
+            modal.hidden = false;
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Opening...";
+            }
+
+            try {
+                const response = await fetch(
+                    API_BASE + "/expenses/" + encodeURIComponent(expenseId) + "/receipt"
+                );
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(
+                        errorData.detail || "Could not open receipt (HTTP " + response.status + ")."
+                    );
+                }
+
+                const blob = await response.blob();
+
+                if (!blob.type.startsWith("image/")) {
+                    throw new Error("The saved receipt endpoint did not return an image.");
+                }
+
+                savedReceiptObjectUrl = URL.createObjectURL(blob);
+                image.onload = () => {
+                    message.textContent = "Receipt loaded successfully.";
+                };
+                image.onerror = () => {
+                    message.textContent = "The receipt image could not be displayed.";
+                    message.className = "receipt-modal-message error";
+                };
+                image.src = savedReceiptObjectUrl;
+                image.hidden = false;
+                newTabLink.href = savedReceiptObjectUrl;
+                message.className = "receipt-modal-message";
+                message.textContent = "Receipt loaded successfully.";
+            } catch (error) {
+                console.error("Opening saved receipt failed:", error);
+                message.className = "receipt-modal-message error";
+                message.textContent = "Could not open the saved receipt: " + error.message;
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "View Receipt";
+                }
+            }
+        }
+
+        function closeReceiptModal() {
+            const modal = document.getElementById("receipt-modal");
+            const image = document.getElementById("saved-receipt-image");
+            const newTabLink = document.getElementById("open-receipt-new-tab");
+
+            modal.hidden = true;
+            image.onload = null;
+            image.onerror = null;
+            image.removeAttribute("src");
+            image.hidden = true;
+            newTabLink.href = "#";
+
+            if (savedReceiptObjectUrl) {
+                URL.revokeObjectURL(savedReceiptObjectUrl);
+                savedReceiptObjectUrl = null;
+            }
+        }
+
+        async function loadDashboard() {
+            const button = document.getElementById("refresh-button");
+            button.disabled = true;
+            button.textContent = "Loading...";
+
+            try {
+                await Promise.all([
+        loadSummary(),
+        loadCategories(),
+        loadMonthlyHistory(),
+        loadMonthlyPrediction(),
+        loadMonthlyNotifications(),
+        loadExpenses(),
+        loadMonthlySpendingChart()
+    ]);
+            } finally {
+                button.disabled = false;
+                button.textContent = "Refresh Data";
+            }
+        }
+
+    let monthlySpendingChart = null;
+
+
+    async function loadMonthlySpendingChart() {
+        const canvas = document.getElementById("monthlySpendingChart");
+
+        if (!canvas) return;
 
         try {
             const response = await fetch(
-                API_BASE + "/expenses/" + encodeURIComponent(expenseId) + "/receipt"
+                `${API_BASE}/expenses/monthly-history`
             );
 
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(
-                    errorData.detail || "Could not open receipt (HTTP " + response.status + ")."
-                );
+                throw new Error("Failed to load monthly expenses");
             }
 
-            const blob = await response.blob();
+            const data = await response.json();
 
-            if (!blob.type.startsWith("image/")) {
-                throw new Error("The saved receipt endpoint did not return an image.");
+            // Read the actual backend response
+            const monthlyData = data.monthly_history || [];
+
+            // Month labels
+            const labels = monthlyData.map(item => item.month);
+
+            // Expense amounts
+            const amounts = monthlyData.map(item =>
+                Number(item.total_amount || 0)
+            );
+
+            // Destroy previous chart before refreshing
+            if (monthlySpendingChart) {
+                monthlySpendingChart.destroy();
             }
 
-            savedReceiptObjectUrl = URL.createObjectURL(blob);
-            image.onload = () => {
-                message.textContent = "Receipt loaded successfully.";
-            };
-            image.onerror = () => {
-                message.textContent = "The receipt image could not be displayed.";
-                message.className = "receipt-modal-message error";
-            };
-            image.src = savedReceiptObjectUrl;
-            image.hidden = false;
-            newTabLink.href = savedReceiptObjectUrl;
-            message.className = "receipt-modal-message";
-            message.textContent = "Receipt loaded successfully.";
-        } catch (error) {
-            console.error("Opening saved receipt failed:", error);
-            message.className = "receipt-modal-message error";
-            message.textContent = "Could not open the saved receipt: " + error.message;
-        } finally {
-            if (button) {
-                button.disabled = false;
-                button.textContent = "View Receipt";
-            }
-        }
-    }
+            // Create chart
+            monthlySpendingChart = new Chart(canvas, {
+                type: "bar",
 
-    function closeReceiptModal() {
-        const modal = document.getElementById("receipt-modal");
-        const image = document.getElementById("saved-receipt-image");
-        const newTabLink = document.getElementById("open-receipt-new-tab");
+                data: {
+                    labels: labels,
 
-        modal.hidden = true;
-        image.onload = null;
-        image.onerror = null;
-        image.removeAttribute("src");
-        image.hidden = true;
-        newTabLink.href = "#";
+                    datasets: [{
+                        label: "Monthly Expenses (₹)",
+                        data: amounts,
+                        borderWidth: 1
+                    }]
+                },
 
-        if (savedReceiptObjectUrl) {
-            URL.revokeObjectURL(savedReceiptObjectUrl);
-            savedReceiptObjectUrl = null;
-        }
-    }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
 
-    async function loadDashboard() {
-        const button = document.getElementById("refresh-button");
-        button.disabled = true;
-        button.textContent = "Loading...";
+                    scales: {
+                        y: {
+                            beginAtZero: true,
 
-        try {
-            await Promise.all([
-    loadSummary(),
-    loadCategories(),
-    loadMonthlyHistory(),
-    loadMonthlyPrediction(),
-    loadMonthlyNotifications(),
-    loadExpenses(),
-    loadMonthlySpendingChart()
-]);
-        } finally {
-            button.disabled = false;
-            button.textContent = "Refresh Data";
-        }
-    }
-
-let monthlySpendingChart = null;
-
-
-async function loadMonthlySpendingChart() {
-    const canvas = document.getElementById("monthlySpendingChart");
-
-    if (!canvas) return;
-
-    try {
-        const response = await fetch(
-            `${API_BASE}/expenses/monthly-history`
-        );
-
-        if (!response.ok) {
-            throw new Error("Failed to load monthly expenses");
-        }
-
-        const data = await response.json();
-
-        // Read the actual backend response
-        const monthlyData = data.monthly_history || [];
-
-        // Month labels
-        const labels = monthlyData.map(item => item.month);
-
-        // Expense amounts
-        const amounts = monthlyData.map(item =>
-            Number(item.total_amount || 0)
-        );
-
-        // Destroy previous chart before refreshing
-        if (monthlySpendingChart) {
-            monthlySpendingChart.destroy();
-        }
-
-        // Create chart
-        monthlySpendingChart = new Chart(canvas, {
-            type: "bar",
-
-            data: {
-                labels: labels,
-
-                datasets: [{
-                    label: "Monthly Expenses (₹)",
-                    data: amounts,
-                    borderWidth: 1
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                scales: {
-                    y: {
-                        beginAtZero: true,
-
-                        ticks: {
-                            callback: function(value) {
-                                return "₹" + value.toLocaleString("en-IN");
+                            ticks: {
+                                callback: function(value) {
+                                    return "₹" + value.toLocaleString("en-IN");
+                                }
                             }
                         }
                     }
                 }
+            });
+
+        } catch (error) {
+            console.error("Monthly Spending Chart Error:", error);
+        }
+    }
+
+
+        function setFormMessage(message, type = "") {
+            const element = document.getElementById("form-message");
+            element.textContent = message;
+            element.className = "form-message";
+            if (type) element.classList.add(type);
+        }
+
+        function setTodayAsDefault() {
+            const dateInput = document.getElementById("expense-date");
+
+            if (!dateInput.value) {
+                const now = new Date();
+                dateInput.value = new Date(
+                    now.getTime() - now.getTimezoneOffset() * 60000
+                ).toISOString().slice(0, 10);
+            }
+        }
+
+        // Manual expense saving remains available.
+        function beginEditExpense(expense) {
+            if (expense.id === undefined || expense.id === null) {
+                setFormMessage("This expense has no valid ID and cannot be edited.", "error");
+                return;
+            }
+
+            editingExpenseId = expense.id;
+            document.getElementById("merchant").value = expense.merchant || expense.description || "";
+            document.getElementById("expense-date").value = expense.expense_date || expense.date || "";
+            document.getElementById("amount").value = Number(expense.amount || 0).toFixed(2);
+
+            const categorySelect = document.getElementById("category");
+            const category = expense.category || "Uncategorized";
+            categorySelect.value = Array.from(categorySelect.options).some(option => option.value === category)
+                ? category : "Other";
+
+            document.querySelector("#add-expense-section .section-heading h2").textContent = "Edit Expense";
+            document.querySelector("#add-expense-section .section-heading p").textContent =
+                "Update the details below and save your changes.";
+            document.getElementById("save-expense-button").textContent = "Save Changes";
+            document.getElementById("cancel-edit-button").hidden = false;
+            setFormMessage("Editing expense. Make your changes and select Save Changes.");
+            document.getElementById("add-expense-section").scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("merchant").focus({ preventScroll: true });
+        }
+
+        function resetEditMode() {
+            editingExpenseId = null;
+            document.querySelector("#add-expense-section .section-heading h2").textContent = "Add New Expense";
+            document.querySelector("#add-expense-section .section-heading p").textContent =
+                "Enter your transaction details below.";
+            document.getElementById("save-expense-button").textContent = "Save Expense";
+            document.getElementById("cancel-edit-button").hidden = true;
+        }
+
+        document.getElementById("expense-form").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const merchant = document.getElementById("merchant").value.trim();
+            const expenseDate = document.getElementById("expense-date").value;
+            const amount = Number(document.getElementById("amount").value);
+            const category = document.getElementById("category").value;
+            const saveButton = document.getElementById("save-expense-button");
+            const isEditing = editingExpenseId !== null;
+
+            if (!merchant || !expenseDate || !Number.isFinite(amount) || amount <= 0) {
+                setFormMessage("Please enter a merchant, date, and valid amount.", "error");
+                return;
+            }
+
+            saveButton.disabled = true;
+            saveButton.textContent = isEditing ? "Saving Changes..." : "Saving...";
+            setFormMessage(isEditing ? "Updating your expense..." : "Saving your expense...");
+
+            try {
+                await fetchJSON(isEditing ? "/expenses/" + encodeURIComponent(editingExpenseId) : "/expenses", {
+                    method: isEditing ? "PUT" : "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ merchant, expense_date: expenseDate, amount, category })
+                });
+
+                document.getElementById("expense-form").reset();
+                resetEditMode();
+                setTodayAsDefault();
+                setFormMessage(isEditing ? "Expense updated successfully! Dashboard updated." :
+                    "Expense saved successfully! Dashboard updated.", "success");
+                await loadDashboard();
+            } catch (error) {
+                console.error(isEditing ? "Updating expense failed:" : "Saving expense failed:", error);
+                setFormMessage((isEditing ? "Could not update the expense: " : "Could not save the expense: ") + error.message, "error");
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = editingExpenseId !== null ? "Save Changes" : "Save Expense";
             }
         });
 
-    } catch (error) {
-        console.error("Monthly Spending Chart Error:", error);
-    }
-}
-
-
-    function setFormMessage(message, type = "") {
-        const element = document.getElementById("form-message");
-        element.textContent = message;
-        element.className = "form-message";
-        if (type) element.classList.add(type);
-    }
-
-    function setTodayAsDefault() {
-        const dateInput = document.getElementById("expense-date");
-
-        if (!dateInput.value) {
-            const now = new Date();
-            dateInput.value = new Date(
-                now.getTime() - now.getTimezoneOffset() * 60000
-            ).toISOString().slice(0, 10);
-        }
-    }
-
-    // Manual expense saving remains available.
-    function beginEditExpense(expense) {
-        if (expense.id === undefined || expense.id === null) {
-            setFormMessage("This expense has no valid ID and cannot be edited.", "error");
-            return;
-        }
-
-        editingExpenseId = expense.id;
-        document.getElementById("merchant").value = expense.merchant || expense.description || "";
-        document.getElementById("expense-date").value = expense.expense_date || expense.date || "";
-        document.getElementById("amount").value = Number(expense.amount || 0).toFixed(2);
-
-        const categorySelect = document.getElementById("category");
-        const category = expense.category || "Uncategorized";
-        categorySelect.value = Array.from(categorySelect.options).some(option => option.value === category)
-            ? category : "Other";
-
-        document.querySelector("#add-expense-section .section-heading h2").textContent = "Edit Expense";
-        document.querySelector("#add-expense-section .section-heading p").textContent =
-            "Update the details below and save your changes.";
-        document.getElementById("save-expense-button").textContent = "Save Changes";
-        document.getElementById("cancel-edit-button").hidden = false;
-        setFormMessage("Editing expense. Make your changes and select Save Changes.");
-        document.getElementById("add-expense-section").scrollIntoView({ behavior: "smooth", block: "start" });
-        document.getElementById("merchant").focus({ preventScroll: true });
-    }
-
-    function resetEditMode() {
-        editingExpenseId = null;
-        document.querySelector("#add-expense-section .section-heading h2").textContent = "Add New Expense";
-        document.querySelector("#add-expense-section .section-heading p").textContent =
-            "Enter your transaction details below.";
-        document.getElementById("save-expense-button").textContent = "Save Expense";
-        document.getElementById("cancel-edit-button").hidden = true;
-    }
-
-    document.getElementById("expense-form").addEventListener("submit", async function(event) {
-        event.preventDefault();
-
-        const merchant = document.getElementById("merchant").value.trim();
-        const expenseDate = document.getElementById("expense-date").value;
-        const amount = Number(document.getElementById("amount").value);
-        const category = document.getElementById("category").value;
-        const saveButton = document.getElementById("save-expense-button");
-        const isEditing = editingExpenseId !== null;
-
-        if (!merchant || !expenseDate || !Number.isFinite(amount) || amount <= 0) {
-            setFormMessage("Please enter a merchant, date, and valid amount.", "error");
-            return;
-        }
-
-        saveButton.disabled = true;
-        saveButton.textContent = isEditing ? "Saving Changes..." : "Saving...";
-        setFormMessage(isEditing ? "Updating your expense..." : "Saving your expense...");
-
-        try {
-            await fetchJSON(isEditing ? "/expenses/" + encodeURIComponent(editingExpenseId) : "/expenses", {
-                method: isEditing ? "PUT" : "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ merchant, expense_date: expenseDate, amount, category })
-            });
-
+        document.getElementById("cancel-edit-button").addEventListener("click", function() {
             document.getElementById("expense-form").reset();
             resetEditMode();
             setTodayAsDefault();
-            setFormMessage(isEditing ? "Expense updated successfully! Dashboard updated." :
-                "Expense saved successfully! Dashboard updated.", "success");
-            await loadDashboard();
-        } catch (error) {
-            console.error(isEditing ? "Updating expense failed:" : "Saving expense failed:", error);
-            setFormMessage((isEditing ? "Could not update the expense: " : "Could not save the expense: ") + error.message, "error");
-        } finally {
-            saveButton.disabled = false;
-            saveButton.textContent = editingExpenseId !== null ? "Save Changes" : "Save Expense";
-        }
-    });
+            setFormMessage("Edit cancelled. No changes were saved.");
+        });
 
-    document.getElementById("cancel-edit-button").addEventListener("click", function() {
-        document.getElementById("expense-form").reset();
-        resetEditMode();
-        setTodayAsDefault();
-        setFormMessage("Edit cancelled. No changes were saved.");
-    });
+        document.getElementById("clear-form-button").addEventListener("click", function() {
+            setTimeout(() => {
+                resetEditMode();
+                setTodayAsDefault();
+                setFormMessage("");
+            }, 0);
+        });
 
-    document.getElementById("clear-form-button").addEventListener("click", function() {
-        setTimeout(() => {
-            resetEditMode();
-            setTodayAsDefault();
-            setFormMessage("");
-        }, 0);
-    });
+        document.getElementById("add-expense-link").addEventListener("click", function() {
+            document.getElementById("merchant").focus();
+        });
 
-    document.getElementById("add-expense-link").addEventListener("click", function() {
-        document.getElementById("merchant").focus();
-    });
+        // Show a local image preview when the user chooses a receipt.
+        document.getElementById("receipt-file").addEventListener("change", function() {
+            const file = this.files && this.files[0];
+            selectedReceiptFile = file;
+            const image = document.getElementById("receipt-image-preview");
 
-    // Show a local image preview when the user chooses a receipt.
-    document.getElementById("receipt-file").addEventListener("change", function() {
-        const file = this.files && this.files[0];
-        const image = document.getElementById("receipt-image-preview");
-
-        resetScannedReceipt(false);
-        document.getElementById("scanner-message").textContent = "";
-
-        if (selectedReceiptObjectUrl) {
-            URL.revokeObjectURL(selectedReceiptObjectUrl);
-            selectedReceiptObjectUrl = null;
-        }
-
-        if (!file) {
-            image.hidden = true;
-            image.removeAttribute("src");
-            return;
-        }
-
-        if (!file.type.startsWith("image/")) {
-            this.value = "";
-            image.hidden = true;
-            setScannerMessage("Please select an image file.", "error");
-            return;
-        }
-
-        selectedReceiptObjectUrl = URL.createObjectURL(file);
-        image.src = selectedReceiptObjectUrl;
-        image.hidden = false;
-    });
-
-    function setScannerMessage(message, type = "") {
-        const element = document.getElementById("scanner-message");
-        element.textContent = message;
-        element.className = "scanner-message";
-        if (type) element.classList.add(type);
-    }
-
-    function resetScannedReceipt(clearFile = true) {
-        scannedReceiptFilename = null;
-        document.getElementById("receipt-preview").hidden = true;
-        document.getElementById("receipt-confirm-form").reset();
-
-        if (clearFile) {
-            document.getElementById("receipt-file").value = "";
-            document.getElementById("receipt-image-preview").hidden = true;
-            document.getElementById("receipt-image-preview").removeAttribute("src");
+            resetScannedReceipt(false);
+            document.getElementById("scanner-message").textContent = "";
 
             if (selectedReceiptObjectUrl) {
                 URL.revokeObjectURL(selectedReceiptObjectUrl);
                 selectedReceiptObjectUrl = null;
             }
-        }
-    }
 
-    function populateReceiptPreview(data) {
-        const merchantInput = document.getElementById("preview-merchant");
-        const dateInput = document.getElementById("preview-date");
-        const amountInput = document.getElementById("preview-amount");
-        const categoryInput = document.getElementById("preview-category");
-
-        merchantInput.value = data.merchant || "";
-        merchantInput.placeholder = data.merchant ? "" : "Not Available";
-
-        const dateValue = typeof data.date === "string" ? data.date.trim() : "";
-        dateInput.value = /^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? dateValue : "";
-
-        const amount = Number(data.total_amount);
-        amountInput.value =
-            data.total_amount !== null &&
-            data.total_amount !== undefined &&
-            data.total_amount !== "" &&
-            Number.isFinite(amount) &&
-            amount > 0
-                ? amount.toFixed(2)
-                : "";
-
-        amountInput.placeholder = amountInput.value ? "" : "Not Available";
-
-        const allowedCategories = Array.from(categoryInput.options)
-            .map(option => option.value);
-
-        const suggestedCategory = data.category || "Uncategorized";
-        categoryInput.value = allowedCategories.includes(suggestedCategory)
-            ? suggestedCategory
-            : "Uncategorized";
-
-        document.getElementById("receipt-preview").hidden = false;
-    }
-
-    // Scan only previews the data; it does not save an expense.
-    document.getElementById("scan-receipt-button").addEventListener("click", async function() {
-        const fileInput = document.getElementById("receipt-file");
-        const file = fileInput.files && fileInput.files[0];
-        const scanButton = document.getElementById("scan-receipt-button");
-
-        if (!file) {
-            setScannerMessage("Choose a receipt image first.", "error");
-            return;
-        }
-
-        if (!file.type.startsWith("image/")) {
-            setScannerMessage("Please select a valid image file.", "error");
-            return;
-        }
-
-        resetScannedReceipt(false);
-        scanButton.disabled = true;
-        scanButton.textContent = "Scanning...";
-        setScannerMessage("Uploading receipt and extracting text. Please wait...");
-
-        try {
-            const formData = new FormData();
-            formData.append("file", file);
-
-            const data = await fetchJSON("/preview-receipt", {
-                method: "POST",
-                body: formData
-            });
-
-            if (!data.receipt_filename) {
-                throw new Error("The backend did not return a receipt filename.");
+            if (!file) {
+                image.hidden = true;
+                image.removeAttribute("src");
+                return;
             }
 
-            scannedReceiptFilename = data.receipt_filename;
-            populateReceiptPreview(data);
+            if (!file.type.startsWith("image/")) {
+                this.value = "";
+                image.hidden = true;
+                setScannerMessage("Please select an image file.", "error");
+                return;
+            }
 
-            const conversionMessage = data.conversion_message
-                ? " " + data.conversion_message
-                : "";
-            setScannerMessage(
-                "Scan complete. Review the fields below and correct anything that looks wrong." + conversionMessage,
-                "success"
+            selectedReceiptObjectUrl = URL.createObjectURL(file);
+            image.src = selectedReceiptObjectUrl;
+            image.hidden = false;
+        });
+
+        function setScannerMessage(message, type = "") {
+            const element = document.getElementById("scanner-message");
+            element.textContent = message;
+            element.className = "scanner-message";
+            if (type) element.classList.add(type);
+        }
+
+        function resetScannedReceipt(clearFile = true) {
+            scannedReceiptFilename = null;
+            document.getElementById("receipt-preview").hidden = true;
+            console.log("RESET CALLED - PREVIEW HIDDEN");
+console.trace();
+            document.getElementById("receipt-confirm-form").reset();
+
+            if (clearFile) {
+                selectedReceiptFile = null;
+                document.getElementById("receipt-file").value = "";
+                document.getElementById("receipt-image-preview").hidden = true;
+                document.getElementById("receipt-image-preview").removeAttribute("src");
+
+                if (selectedReceiptObjectUrl) {
+                    URL.revokeObjectURL(selectedReceiptObjectUrl);
+                    selectedReceiptObjectUrl = null;
+                }
+            }
+        }
+
+       function populateReceiptPreview(data) {
+    const preview = document.getElementById("receipt-preview");
+
+    const merchantInput = document.getElementById("preview-merchant");
+    const dateInput = document.getElementById("preview-date");
+    const amountInput = document.getElementById("preview-amount");
+    const categoryInput = document.getElementById("preview-category");
+
+    if (!preview || !merchantInput || !dateInput ||
+        !amountInput || !categoryInput) {
+        throw new Error("Receipt preview elements could not be found.");
+    }
+
+    merchantInput.value = data.merchant || "";
+
+    const dateValue = typeof data.date === "string"
+        ? data.date.trim()
+        : "";
+
+    dateInput.value =
+        /^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? dateValue : "";
+
+    const amount = Number(data.total_amount);
+
+    amountInput.value =
+        data.total_amount !== null &&
+        data.total_amount !== undefined &&
+        data.total_amount !== "" &&
+        Number.isFinite(amount) &&
+        amount > 0
+            ? amount.toFixed(2)
+            : "";
+
+    amountInput.placeholder = amountInput.value
+        ? ""
+        : "Not Available";
+
+    const categories = Array.from(categoryInput.options)
+        .map(option => option.value);
+
+    const suggestedCategory = data.category || "Uncategorized";
+
+    categoryInput.value = categories.includes(suggestedCategory)
+        ? suggestedCategory
+        : "Uncategorized";
+
+    // Show the receipt review section.
+    preview.removeAttribute("hidden");
+    preview.hidden = false;
+    preview.style.display = "block";
+    console.log("PREVIEW MADE VISIBLE");
+    preview.style.setProperty("display", "block", "important");
+    preview.style.setProperty("visibility", "visible", "important");
+
+    console.log("Preview function called:", data);
+    
+
+    preview.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+        // Scan only previews the data; it does not save an expense.
+        document.getElementById("scan-receipt-button").addEventListener("click", async function() {
+            console.log("SCAN HANDLER STARTED");
+            const fileInput = document.getElementById("receipt-file");
+            const file = selectedReceiptFile || fileInput.files?.[0];
+            console.log("FILE AT SCAN START:", file);
+            const scanButton = document.getElementById("scan-receipt-button");
+
+            if (!file) {
+                setScannerMessage("Choose a receipt image first.", "error");
+                return;
+            }
+
+            if (!file.type.startsWith("image/")) {
+                setScannerMessage("Please select a valid image file.", "error");
+                return;
+            }
+
+           // resetScannedReceipt(false);
+            scanButton.disabled = true;
+            scanButton.textContent = "Scanning...";
+            setScannerMessage("Uploading receipt and extracting text. Please wait...");
+
+            try {
+                const formData = new FormData();
+                formData.append("file", file);
+                console.log("BEFORE API REQUEST");
+              
+
+                const data = await fetchJSON("/preview-receipt", {
+                    
+                    method: "POST",
+                    body: formData
+                });
+                console.log("RECEIPT RESPONSE:", data);
+                console.log("AFTER API REQUEST", data);
+
+                if (!data.receipt_filename) {
+                    throw new Error("The backend did not return a receipt filename.");
+                }
+
+                scannedReceiptFilename = data.receipt_filename;
+                populateReceiptPreview(data);
+
+                const conversionMessage = data.conversion_message
+                    ? " " + data.conversion_message
+                    : "";
+                setScannerMessage(
+                    "Scan complete. Review the fields below and correct anything that looks wrong." + conversionMessage,
+                    "success"
+                );
+
+                document.getElementById("receipt-preview").scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            } catch (error) {
+                console.error("Receipt scanning failed:", error);
+                setScannerMessage(
+                    "Could not scan this receipt: " + error.message +
+                    ". Make sure the backend is running and POST /preview-receipt is available.",
+                    "error"
+                );
+            } finally {
+                scanButton.disabled = false;
+                scanButton.textContent = "Scan Receipt";
+            }
+        });
+
+        // Save only after the user has reviewed and confirmed the extracted data.
+        document.getElementById("receipt-confirm-form").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            if (!scannedReceiptFilename) {
+                setScannerMessage("Please scan the receipt again before saving.", "error");
+                return;
+            }
+
+            const merchant = document.getElementById("preview-merchant").value.trim();
+            const expenseDate = document.getElementById("preview-date").value;
+            const amount = Number(document.getElementById("preview-amount").value);
+            const category = document.getElementById("preview-category").value;
+            const confirmButton = document.getElementById("confirm-receipt-button");
+
+            if (!merchant || !expenseDate || !Number.isFinite(amount) || amount <= 0) {
+                setScannerMessage(
+                    "Please fill in the merchant, date, and a valid amount before saving.",
+                    "error"
+                );
+                return;
+            }
+
+            confirmButton.disabled = true;
+            confirmButton.textContent = "Saving...";
+            setScannerMessage("Saving the confirmed expense...");
+
+            try {
+
+        const duplicateCheck = await fetchJSON("/check-duplicate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                merchant,
+                expense_date: expenseDate,
+                amount,
+                category,
+                receipt_filename: scannedReceiptFilename
+            })
+        });
+
+        if (duplicateCheck.possible_duplicate) {
+            const duplicateDetails = duplicateCheck.matches
+                .map(item =>
+                    `${item.merchant} | ${item.expense_date} | ₹${Number(item.amount).toFixed(2)}`
+                )
+                .join("\n");
+
+            const saveAnyway = window.confirm(
+                "Possible duplicate receipt found!\n\n" +
+                duplicateDetails +
+                "\n\nDo you still want to save this expense?"
             );
 
-            document.getElementById("receipt-preview").scrollIntoView({
+            if (!saveAnyway) {
+                setScannerMessage("Saving cancelled. No new expense was added.");
+                return;
+            }
+        }
+
+        await fetchJSON("/confirm-receipt", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        merchant,
+                        expense_date: expenseDate,
+                        amount,
+                        category,
+                        receipt_filename: scannedReceiptFilename
+                    })
+                });
+
+                setScannerMessage(
+                    "Receipt expense saved successfully! Updating dashboard...",
+                    "success"
+                );
+
+                resetScannedReceipt(true);
+                await loadDashboard();
+
+                setScannerMessage(
+                    "Receipt expense saved successfully! Dashboard updated.",
+                    "success"
+                );
+            } catch (error) {
+                console.error("Confirming receipt failed:", error);
+                setScannerMessage(
+                    "Could not save the receipt expense: " + error.message,
+                    "error"
+                );
+            } finally {
+                confirmButton.disabled = false;
+                confirmButton.textContent = "Confirm & Save Expense";
+            }
+        });
+
+        document.getElementById("cancel-receipt-button").addEventListener("click", function() {
+            resetScannedReceipt(true);
+            setScannerMessage("Receipt preview cleared. No expense was saved.");
+        });
+
+        document.getElementById("clear-receipt-button").addEventListener("click", function() {
+            resetScannedReceipt(true);
+            document.getElementById("scanner-message").textContent = "";
+        });
+
+        document.getElementById("receipt-link").addEventListener("click", function(event) {
+            event.preventDefault();
+            document.getElementById("receipt-scanner-section").scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
-        } catch (error) {
-            console.error("Receipt scanning failed:", error);
-            setScannerMessage(
-                "Could not scan this receipt: " + error.message +
-                ". Make sure the backend is running and POST /preview-receipt is available.",
-                "error"
-            );
-        } finally {
-            scanButton.disabled = false;
-            scanButton.textContent = "Scan Receipt";
-        }
-    });
+        });
 
-    // Save only after the user has reviewed and confirmed the extracted data.
-    document.getElementById("receipt-confirm-form").addEventListener("submit", async function(event) {
-        event.preventDefault();
+        document.getElementById("expenses-link").addEventListener("click", function(event) {
+            event.preventDefault();
+            document.getElementById("expenses-section").scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        });
 
-        if (!scannedReceiptFilename) {
-            setScannerMessage("Please scan the receipt again before saving.", "error");
-            return;
-        }
+        document.getElementById("dashboard-link").addEventListener("click", function(event) {
+            event.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
 
-        const merchant = document.getElementById("preview-merchant").value.trim();
-        const expenseDate = document.getElementById("preview-date").value;
-        const amount = Number(document.getElementById("preview-amount").value);
-        const category = document.getElementById("preview-category").value;
-        const confirmButton = document.getElementById("confirm-receipt-button");
+        document.getElementById("close-receipt-modal").addEventListener(
+            "click",
+            closeReceiptModal
+        );
 
-        if (!merchant || !expenseDate || !Number.isFinite(amount) || amount <= 0) {
-            setScannerMessage(
-                "Please fill in the merchant, date, and a valid amount before saving.",
-                "error"
-            );
-            return;
-        }
+        document.getElementById("receipt-modal").addEventListener("click", function(event) {
+            if (event.target === this) {
+                closeReceiptModal();
+            }
+        });
 
-        confirmButton.disabled = true;
-        confirmButton.textContent = "Saving...";
-        setScannerMessage("Saving the confirmed expense...");
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                closeReceiptModal();
+            }
+        });
+
+        document.getElementById("refresh-button").addEventListener("click", loadDashboard);
+         function getCurrentBudgetMonth() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    async function loadBudget() {
+        const month = getCurrentBudgetMonth();
+
+        const budgetInput = document.getElementById("monthly-budget");
+        const summary = document.getElementById("budget-summary");
 
         try {
-
-    const duplicateCheck = await fetchJSON("/check-duplicate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            merchant,
-            expense_date: expenseDate,
-            amount,
-            category,
-            receipt_filename: scannedReceiptFilename
-        })
-    });
-
-    if (duplicateCheck.possible_duplicate) {
-        const duplicateDetails = duplicateCheck.matches
-            .map(item =>
-                `${item.merchant} | ${item.expense_date} | ₹${Number(item.amount).toFixed(2)}`
-            )
-            .join("\n");
-
-        const saveAnyway = window.confirm(
-            "Possible duplicate receipt found!\n\n" +
-            duplicateDetails +
-            "\n\nDo you still want to save this expense?"
-        );
-
-        if (!saveAnyway) {
-            setScannerMessage("Saving cancelled. No new expense was added.");
-            return;
-        }
-    }
-
-    await fetchJSON("/confirm-receipt", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    merchant,
-                    expense_date: expenseDate,
-                    amount,
-                    category,
-                    receipt_filename: scannedReceiptFilename
-                })
-            });
-
-            setScannerMessage(
-                "Receipt expense saved successfully! Updating dashboard...",
-                "success"
+            const budget = await fetchJSON(
+                "/budgets/" + encodeURIComponent(month)
             );
 
-            resetScannedReceipt(true);
-            await loadDashboard();
+            if (budgetInput) {
+                budgetInput.value =
+                    budget.amount > 0 ? budget.amount : "";
+            }
 
-            setScannerMessage(
-                "Receipt expense saved successfully! Dashboard updated.",
-                "success"
-            );
+            await updateBudgetSummary();
+
         } catch (error) {
-            console.error("Confirming receipt failed:", error);
-            setScannerMessage(
-                "Could not save the receipt expense: " + error.message,
-                "error"
-            );
-        } finally {
-            confirmButton.disabled = false;
-            confirmButton.textContent = "Confirm & Save Expense";
-        }
-    });
+            console.error("Loading budget failed:", error);
 
-    document.getElementById("cancel-receipt-button").addEventListener("click", function() {
-        resetScannedReceipt(true);
-        setScannerMessage("Receipt preview cleared. No expense was saved.");
-    });
-
-    document.getElementById("clear-receipt-button").addEventListener("click", function() {
-        resetScannedReceipt(true);
-        document.getElementById("scanner-message").textContent = "";
-    });
-
-    document.getElementById("receipt-link").addEventListener("click", function(event) {
-        event.preventDefault();
-        document.getElementById("receipt-scanner-section").scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    });
-
-    document.getElementById("expenses-link").addEventListener("click", function(event) {
-        event.preventDefault();
-        document.getElementById("expenses-section").scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    });
-
-    document.getElementById("dashboard-link").addEventListener("click", function(event) {
-        event.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-
-    document.getElementById("close-receipt-modal").addEventListener(
-        "click",
-        closeReceiptModal
-    );
-
-    document.getElementById("receipt-modal").addEventListener("click", function(event) {
-        if (event.target === this) {
-            closeReceiptModal();
-        }
-    });
-
-    document.addEventListener("keydown", function(event) {
-        if (event.key === "Escape") {
-            closeReceiptModal();
-        }
-    });
-
-    document.getElementById("refresh-button").addEventListener("click", loadDashboard);
-     function getCurrentBudgetMonth() {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-    
-async function loadBudget() {
-    const month = getCurrentBudgetMonth();
-
-    const budgetInput = document.getElementById("monthly-budget");
-    const summary = document.getElementById("budget-summary");
-
-    try {
-        const budget = await fetchJSON(
-            "/budgets/" + encodeURIComponent(month)
-        );
-
-        if (budgetInput) {
-            budgetInput.value =
-                budget.amount > 0 ? budget.amount : "";
-        }
-
-        await updateBudgetSummary();
-
-    } catch (error) {
-        console.error("Loading budget failed:", error);
-
-        if (summary) {
-            summary.textContent =
-                "Unable to load budget: " + error.message;
-        }
-    }
-}
-
-async function updateBudgetSummary() {
-    const month = getCurrentBudgetMonth();
-
-    const budgetInput = document.getElementById("monthly-budget");
-    const summary = document.getElementById("budget-summary");
-    const progressContainer =
-        document.getElementById("budget-progress-container");
-
-    const spentElement = document.getElementById("budget-spent");
-    const remainingElement = document.getElementById("budget-remaining");
-    const progress = document.getElementById("budget-progress");
-
-    if (!budgetInput) {
-        console.error("Monthly budget input not found.");
-        return;
-    }
-
-    const budgetAmount = Number(budgetInput.value);
-
-    if (!Number.isFinite(budgetAmount) || budgetAmount <= 0) {
-        if (summary) {
-            summary.textContent =
-                "Set your monthly budget to get started.";
-        }
-
-        if (progressContainer) {
-            progressContainer.hidden = true;
-        }
-
-        return;
-    }
-
-    try {
-        const historyData = await fetchJSON(
-            "/expenses/monthly-history"
-        );
-
-        const monthRecord = (
-            historyData.monthly_history || []
-        ).find(item => item.month === month);
-
-        const spent = Number(monthRecord?.total_amount || 0);
-        const remaining = budgetAmount - spent;
-        const percentage = (spent / budgetAmount) * 100;
-
-        if (spentElement) {
-            spentElement.textContent = "₹" + spent.toFixed(2);
-        }
-
-        if (remainingElement) {
-            remainingElement.textContent =
-                "₹" + remaining.toFixed(2);
-        }
-
-        if (progress) {
-            progress.value = Math.min(percentage, 100);
-        }
-
-        if (progressContainer) {
-            progressContainer.hidden = false;
-        }
-
-        if (summary) {
-            if (percentage >= 100) {
+            if (summary) {
                 summary.textContent =
-                    "Warning! You have exceeded your monthly budget.";
-            } else if (percentage >= 80) {
-                summary.textContent =
-                    "Warning! You have used " +
-                    percentage.toFixed(1) +
-                    "% of your monthly budget.";
-            } else {
-                summary.textContent =
-                    "You have used " +
-                    percentage.toFixed(1) +
-                    "% of your monthly budget.";
+                    "Unable to load budget: " + error.message;
             }
         }
-
-    } catch (error) {
-        console.error("Budget calculation failed:", error);
-
-        if (summary) {
-            summary.textContent =
-                "Unable to calculate budget: " + error.message;
-        }
     }
-}
 
-// ================= AUTHENTICATION =================
+    async function updateBudgetSummary() {
+        const month = getCurrentBudgetMonth();
 
-const authForm = document.getElementById("auth-form");
-const authSwitch = document.getElementById("auth-switch");
-const authTitle = document.getElementById("auth-title");
-const authSubmit = document.getElementById("auth-submit");
-const authMessage = document.getElementById("auth-message");
-const nameGroup = document.getElementById("name-group");
+        const budgetInput = document.getElementById("monthly-budget");
+        const summary = document.getElementById("budget-summary");
+        const progressContainer =
+            document.getElementById("budget-progress-container");
 
-const authScreen = document.getElementById("auth-screen");
-const dashboardScreen = document.getElementById("dashboard-screen");
+        const spentElement = document.getElementById("budget-spent");
+        const remainingElement = document.getElementById("budget-remaining");
+        const progress = document.getElementById("budget-progress");
 
-let isSignupMode = false;
-
-// Switch between Login and Sign Up
-authSwitch.addEventListener("click", function () {
-    isSignupMode = !isSignupMode;
-
-    authTitle.textContent = isSignupMode ? "Sign Up" : "Login";
-    authSubmit.textContent = isSignupMode ? "Create Account" : "Login";
-
-    nameGroup.hidden = !isSignupMode;
-
-    authSwitch.textContent = isSignupMode ? "Login" : "Sign Up";
-
-    document.getElementById("auth-switch-text").textContent =
-        isSignupMode
-            ? "Already have an account?"
-            : "Don't have an account?";
-
-    authMessage.textContent = "";
-});
-
-// Login and Sign Up
-authForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
-
-    const name = document.getElementById("auth-name").value.trim();
-    const email = document.getElementById("auth-email").value.trim();
-    const password = document.getElementById("auth-password").value;
-
-    const endpoint = isSignupMode ? "/signup" : "/login";
-
-    const body = isSignupMode
-        ? { name, email, password }
-        : { email, password };
-
-    authSubmit.disabled = true;
-
-    try {
-        const response = await fetch(`${API_BASE}${endpoint}`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(body)
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                result.detail || result.message || "Request failed"
-            );
+        if (!budgetInput) {
+            console.error("Monthly budget input not found.");
+            return;
         }
 
-        if (isSignupMode) {
-            authMessage.style.color = "green";
-            authMessage.textContent =
-                "Account created successfully! Please log in.";
+        const budgetAmount = Number(budgetInput.value);
 
-            isSignupMode = false;
-            authTitle.textContent = "Login";
-            authSubmit.textContent = "Login";
-            nameGroup.hidden = true;
-            authSwitch.textContent = "Sign Up";
+        if (!Number.isFinite(budgetAmount) || budgetAmount <= 0) {
+            if (summary) {
+                summary.textContent =
+                    "Set your monthly budget to get started.";
+            }
 
-            document.getElementById("auth-switch-text").textContent =
-                "Don't have an account?";
+            if (progressContainer) {
+                progressContainer.hidden = true;
+            }
 
-            document.getElementById("auth-password").value = "";
+            return;
+        }
 
-        } else {
-            sessionStorage.setItem(
-                "expensewiseUser",
-                JSON.stringify(result.user)
+        try {
+            const historyData = await fetchJSON(
+                "/expenses/monthly-history"
             );
 
-            authScreen.hidden = true;
-            dashboardScreen.hidden = false;
-            updateProfile();
+            const monthRecord = (
+                historyData.monthly_history || []
+            ).find(item => item.month === month);
 
+            const spent = Number(monthRecord?.total_amount || 0);
+            const remaining = budgetAmount - spent;
+            const percentage = (spent / budgetAmount) * 100;
 
-            setTodayAsDefault();
+            if (spentElement) {
+                spentElement.textContent = "₹" + spent.toFixed(2);
+            }
 
-            await loadDashboard();
-            await loadBudget();
+            if (remainingElement) {
+                remainingElement.textContent =
+                    "₹" + remaining.toFixed(2);
+            }
+
+           if (progress) {
+    progress.style.width = Math.min(percentage, 100) + "%";
+}
+
+            if (progressContainer) {
+                progressContainer.hidden = false;
+            }
+
+            if (summary) {
+                if (percentage >= 100) {
+                    summary.textContent =
+                        "Warning! You have exceeded your monthly budget.";
+                } else if (percentage >= 80) {
+                    summary.textContent =
+                        "Warning! You have used " +
+                        percentage.toFixed(1) +
+                        "% of your monthly budget.";
+                } else {
+                    summary.textContent =
+                        "You have used " +
+                        percentage.toFixed(1) +
+                        "% of your monthly budget.";
+                }
+            }
+
+        } catch (error) {
+            console.error("Budget calculation failed:", error);
+
+            if (summary) {
+                summary.textContent =
+                    "Unable to calculate budget: " + error.message;
+            }
         }
-
-    } catch (error) {
-        authMessage.style.color = "red";
-        authMessage.textContent = error.message;
-
-    } finally {
-        authSubmit.disabled = false;
-        authSubmit.textContent =
-            isSignupMode ? "Create Account" : "Login";
     }
+
+    // ================= AUTHENTICATION =================
+
+    const authForm = document.getElementById("auth-form");
+    const authSwitch = document.getElementById("auth-switch");
+    const authTitle = document.getElementById("auth-title");
+    const authSubmit = document.getElementById("auth-submit");
+    const authMessage = document.getElementById("auth-message");
+    const nameGroup = document.getElementById("name-group");
+
+    const authScreen = document.getElementById("auth-screen");
+    const dashboardScreen = document.getElementById("dashboard-screen");
+
+    let isSignupMode = false;
+
+    // Switch between Login and Sign Up
+    authSwitch.addEventListener("click", function () {
+        isSignupMode = !isSignupMode;
+
+        authTitle.textContent = isSignupMode ? "Sign Up" : "Login";
+        authSubmit.textContent = isSignupMode ? "Create Account" : "Login";
+
+        nameGroup.hidden = !isSignupMode;
+
+        authSwitch.textContent = isSignupMode ? "Login" : "Sign Up";
+
+        document.getElementById("auth-switch-text").textContent =
+            isSignupMode
+                ? "Already have an account?"
+                : "Don't have an account?";
+
+        authMessage.textContent = "";
+    });
+
+    // Login and Sign Up
+    authForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const name = document.getElementById("auth-name").value.trim();
+        const email = document.getElementById("auth-email").value.trim();
+        const password = document.getElementById("auth-password").value;
+
+        const endpoint = isSignupMode ? "/signup" : "/login";
+
+        const body = isSignupMode
+            ? { name, email, password }
+            : { email, password };
+
+        authSubmit.disabled = true;
+
+        try {
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(body)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.detail || result.message || "Request failed"
+                );
+            }
+
+
+            if (isSignupMode) {
+                authMessage.style.color = "green";
+                authMessage.textContent =
+                    "Account created successfully! Please log in.";
+
+                isSignupMode = false;
+                authTitle.textContent = "Login";
+                authSubmit.textContent = "Login";
+                nameGroup.hidden = true;
+                authSwitch.textContent = "Sign Up";
+
+                document.getElementById("auth-switch-text").textContent =
+                    "Don't have an account?";
+
+                document.getElementById("auth-password").value = "";
+
+            } else {
+                sessionStorage.setItem(
+                    "expensewiseUser",
+                    JSON.stringify(result.user)
+                );
+
+                authScreen.hidden = true;
+                dashboardScreen.hidden = false;
+                updateProfile();
+
+
+                setTodayAsDefault();
+
+                await loadDashboard();
+                await loadBudget();
+            }
+
+        } catch (error) {
+            authMessage.style.color = "red";
+            authMessage.textContent = error.message;
+
+        } finally {
+            authSubmit.disabled = false;
+            authSubmit.textContent =
+                isSignupMode ? "Create Account" : "Login";
+        }
+    });
+
+    // Restore current browser session
+    const savedUser = sessionStorage.getItem("expensewiseUser");
+
+    if (savedUser) {
+        authScreen.hidden = true;
+        dashboardScreen.hidden = false;
+
+        setTodayAsDefault();
+        loadDashboard();
+        loadBudget();
+    }
+    // Profile Dropdown
+    const profileButton = document.getElementById("profile-button");
+    const profileDropdown = document.getElementById("profile-dropdown");
+
+    profileButton.addEventListener("click", () => {
+        profileDropdown.hidden = !profileDropdown.hidden;
+    });
+
+    // Display logged-in user details
+    function updateProfile() {
+        const user = JSON.parse(
+            sessionStorage.getItem("expensewiseUser") || "null"
+        );
+
+        if (!user) return;
+
+        document.getElementById("profile-name").textContent =
+            user.name || "Profile";
+
+        document.getElementById("dropdown-name").textContent =
+            user.name || "";
+
+        document.getElementById("dropdown-email").textContent =
+            user.email || "";
+    }
+
+    // Logout
+    document.getElementById("logout-button").addEventListener("click", () => {
+        sessionStorage.removeItem("expensewiseUser");
+        location.reload();
+    });
+    // Mobile sidebar menu
+const sidebar = document.querySelector(".sidebar");
+const menuToggle = document.getElementById("menu-toggle");
+
+menuToggle.addEventListener("click", () => {
+    sidebar.classList.toggle("open");
 });
 
-// Restore current browser session
-const savedUser = sessionStorage.getItem("expensewiseUser");
-
-if (savedUser) {
-    authScreen.hidden = true;
-    dashboardScreen.hidden = false;
-
-    setTodayAsDefault();
-    loadDashboard();
-    loadBudget();
-}
-// Profile Dropdown
-const profileButton = document.getElementById("profile-button");
-const profileDropdown = document.getElementById("profile-dropdown");
-
-profileButton.addEventListener("click", () => {
-    profileDropdown.hidden = !profileDropdown.hidden;
-});
-
-// Display logged-in user details
-function updateProfile() {
-    const user = JSON.parse(
-        sessionStorage.getItem("expensewiseUser") || "null"
-    );
-
-    if (!user) return;
-
-    document.getElementById("profile-name").textContent =
-        user.name || "Profile";
-
-    document.getElementById("dropdown-name").textContent =
-        user.name || "";
-
-    document.getElementById("dropdown-email").textContent =
-        user.email || "";
-}
-
-// Logout
-document.getElementById("logout-button").addEventListener("click", () => {
-    sessionStorage.removeItem("expensewiseUser");
-    location.reload();
+// Close sidebar after selecting a feature
+document.querySelectorAll(".sidebar .nav-item").forEach(item => {
+    item.addEventListener("click", () => {
+        if (window.innerWidth <= 550) {
+            sidebar.classList.remove("open");
+        }
+    });
 });
 
 </script>
